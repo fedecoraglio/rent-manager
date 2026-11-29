@@ -14,82 +14,81 @@ import org.springframework.stereotype.Component;
 @Component
 public final class PgVectorDocumentRetriever implements DocumentRetriever {
 
-    private static final int DEFAULT_TOP_K = 10;
+  private static final int DEFAULT_TOP_K = 10;
 
-    private final VectorStore vectorStore;
+  private final VectorStore vectorStore;
 
-    public PgVectorDocumentRetriever(final VectorStore vectorStore) {
-        this.vectorStore = vectorStore;
-    }
+  public PgVectorDocumentRetriever(final VectorStore vectorStore) {
+    this.vectorStore = vectorStore;
+  }
 
-    @Override
-    public List<RetrievedDocumentChunk> retrieve(
-            final String propertyId,
-            final String contractId,
-            final String question) {
+  @Override
+  public List<RetrievedDocumentChunk> retrieve(
+      final String propertyId, final String contractId, final String question) {
 
-        final FilterExpressionBuilder filters = new FilterExpressionBuilder();
+    final FilterExpressionBuilder filters = new FilterExpressionBuilder();
 
-        final var filter = filters.and(
-                filters.eq("propertyId", propertyId),
-                filters.eq("contractId", contractId)
-        ).build();
+    final var filter =
+        filters
+            .and(filters.eq("propertyId", propertyId), filters.eq("contractId", contractId))
+            .build();
 
-        final String retrievalQuery = buildRetrievalQuery(question);
+    final String retrievalQuery = buildRetrievalQuery(question);
 
-        return vectorStore.similaritySearch(
-                        SearchRequest.builder()
-                                .query(retrievalQuery)
-                                .topK(DEFAULT_TOP_K)
-                                .filterExpression(filter)
-                                .build()
-                ).stream()
-                .map(this::map)
-                .toList();
-    }
+    return vectorStore
+        .similaritySearch(
+            SearchRequest.builder()
+                .query(retrievalQuery)
+                .topK(DEFAULT_TOP_K)
+                .filterExpression(filter)
+                .build())
+        .stream()
+        .map(this::map)
+        .toList();
+  }
 
-    private String buildRetrievalQuery(final String question) {
-        return """
+  private String buildRetrievalQuery(final String question) {
+    return """
                 Rental contract information.
                 Contract terms and conditions.
                 Contract term, duration, validity, start date, end date and expiration date.
                 Fecha de inicio, término, duración, vigencia, finalización y vencimiento del contrato de locación.
-                
+
                 User question:
                 %s
-                """.formatted(question);
+                """
+        .formatted(question);
+  }
+
+  private RetrievedDocumentChunk map(final Document document) {
+    final var metadata = document.getMetadata();
+
+    return new RetrievedDocumentChunk(
+        document.getText(),
+        value(metadata, "documentId"),
+        value(metadata, "propertyId"),
+        value(metadata, "contractId"),
+        value(metadata, "documentType"),
+        value(metadata, "filename"),
+        integerValue(metadata));
+  }
+
+  private String value(final Map<String, Object> metadata, final String key) {
+    final Object value = metadata.get(key);
+    return value != null ? value.toString() : null;
+  }
+
+  private Integer integerValue(final Map<String, Object> metadata) {
+    final Object value = metadata.get("page");
+
+    if (value == null) {
+      return null;
     }
 
-    private RetrievedDocumentChunk map(final Document document) {
-        final var metadata = document.getMetadata();
-
-        return new RetrievedDocumentChunk(
-                document.getText(),
-                value(metadata, "documentId"),
-                value(metadata, "propertyId"),
-                value(metadata, "contractId"),
-                value(metadata, "documentType"),
-                value(metadata, "filename"),
-                integerValue(metadata, "page")
-        );
+    if (value instanceof Number number) {
+      return number.intValue();
     }
 
-    private String value(final Map<String, Object> metadata, final String key) {
-        final Object value = metadata.get(key);
-        return value != null ? value.toString() : null;
-    }
-
-    private Integer integerValue(final Map<String, Object> metadata, final String key) {
-        final Object value = metadata.get(key);
-
-        if (value == null) {
-            return null;
-        }
-
-        if (value instanceof Number number) {
-            return number.intValue();
-        }
-
-        return Integer.valueOf(value.toString());
-    }
+    return Integer.valueOf(value.toString());
+  }
 }
