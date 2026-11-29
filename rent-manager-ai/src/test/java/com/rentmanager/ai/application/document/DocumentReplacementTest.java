@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import com.rentmanager.ai.adapter.out.ai.PdfUploadValidator;
+import com.rentmanager.ai.adapter.out.ai.DocumentUploadValidator;
 import com.rentmanager.ai.domain.document.*;
 import com.rentmanager.ai.port.out.*;
 import java.io.ByteArrayOutputStream;
@@ -24,7 +24,7 @@ class DocumentReplacementTest {
   private final DocumentRepository repository = mock(DocumentRepository.class);
   private final DocumentStorage storage = mock(DocumentStorage.class);
   private final DocumentIndexer indexer = mock(DocumentIndexer.class);
-  private final PdfUploadValidator validator = new PdfUploadValidator();
+  private final DocumentUploadValidator validator = new DocumentUploadValidator();
   private final MockMultipartFile file = pdfFile();
   private final DocumentService service =
       new DocumentService(
@@ -60,7 +60,8 @@ class DocumentReplacementTest {
             Instant.EPOCH,
             Instant.EPOCH);
     when(repository.find(scope, old.id(), true)).thenReturn(Optional.of(old));
-    when(storage.save(eq(scope), any(UUID.class), any(byte[].class))).thenReturn("new-path");
+    when(storage.save(eq(scope), any(UUID.class), eq(DocumentFormat.PDF), any(byte[].class)))
+        .thenReturn("new-path");
     when(storage.read("new-path")).thenReturn(new byte[] {1});
     return old;
   }

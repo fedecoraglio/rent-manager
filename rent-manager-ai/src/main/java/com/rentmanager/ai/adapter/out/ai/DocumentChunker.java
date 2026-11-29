@@ -1,9 +1,11 @@
 package com.rentmanager.ai.adapter.out.ai;
 
 import com.rentmanager.ai.domain.document.DocumentException;
+import com.rentmanager.ai.domain.document.DocumentFormat;
 import com.rentmanager.ai.domain.document.DocumentMetadata;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -16,12 +18,47 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class PdfChunker {
+public final class DocumentChunker {
 
   private static final Pattern CLAUSE_START =
       Pattern.compile("(?=\\b[\\p{Lu}ÁÉÍÓÚÜÑ]{3,}(?:\\s+[\\p{Lu}ÁÉÍÓÚÜÑ]{3,}){0,3}\\s*:)");
 
-  public List<Document> chunks(final DocumentMetadata document, final byte[] pdf) {
+  public List<Document> chunks(final DocumentMetadata document, final byte[] content) {
+    final boolean docx = DocumentFormat.DOCX.contentType().equals(document.contentType());
+    final List<Document> sections = docx ? DocxSections.read(content) : pdfSections(content);
+    final Map<String, Object> documentMetadata =
+        Map.of(
+            "documentId", document.id(),
+            "propertyId", document.propertyId(),
+            "contractId", document.contractId(),
+            "documentType", document.type().name(),
+            "filename", document.originalFilename());
+    final List<Document> sources = new ArrayList<>();
+    for (final Document section : sections) {
+      final Map<String, Object> metadata = new HashMap<>(documentMetadata);
+      metadata.putAll(section.getMetadata());
+      sources.add(new Document(section.getText(), metadata));
+    }
+
+    final var splitter =
+        TokenTextSplitter.builder()
+            .withChunkSize(500)
+            .withMinChunkSizeChars(100)
+            .withMinChunkLengthToEmbed(5)
+            .withKeepSeparator(true)
+            .build();
+    final List<Document> chunks = splitter.apply(sources);
+    if (chunks.isEmpty()) {
+      throw new DocumentException(
+          HttpStatus.UNPROCESSABLE_CONTENT,
+          docx
+              ? "No readable text was found in the DOCX."
+              : "No readable text was found in the PDF. Scanned documents require OCR, which is not supported.");
+    }
+    return chunks;
+  }
+
+  private static List<Document> pdfSections(final byte[] pdf) {
     final List<Document> pages;
 
     try (final var reader = new CloseablePageReader(pdf)) {
@@ -43,13 +80,7 @@ public final class PdfChunker {
       final String text = normalize(page.getText());
 
       final Map<String, Object> metadata =
-          Map.of(
-              "documentId", document.id(),
-              "propertyId", document.propertyId(),
-              "contractId", document.contractId(),
-              "documentType", document.type().name(),
-              "filename", document.originalFilename(),
-              "page", page.getMetadata().get(PagePdfDocumentReader.METADATA_START_PAGE_NUMBER));
+          Map.of("page", page.getMetadata().get(PagePdfDocumentReader.METADATA_START_PAGE_NUMBER));
 
       for (final String clause : splitClauses(text)) {
         if (!clause.isBlank()) {
@@ -58,27 +89,7 @@ public final class PdfChunker {
       }
     }
 
-    /*
-     * Clause boundaries are preserved first.
-     * Token splitting is only needed when a clause itself is too large.
-     */
-    final var splitter =
-        TokenTextSplitter.builder()
-            .withChunkSize(500)
-            .withMinChunkSizeChars(100)
-            .withMinChunkLengthToEmbed(5)
-            .withKeepSeparator(true)
-            .build();
-
-    final List<Document> chunks = splitter.apply(clauseDocuments);
-
-    if (chunks.isEmpty()) {
-      throw new DocumentException(
-          HttpStatus.UNPROCESSABLE_CONTENT,
-          "No readable text was found in the PDF. Scanned documents require OCR, which is not supported.");
-    }
-
-    return chunks;
+    return clauseDocuments;
   }
 
   private static List<String> splitClauses(final String text) {

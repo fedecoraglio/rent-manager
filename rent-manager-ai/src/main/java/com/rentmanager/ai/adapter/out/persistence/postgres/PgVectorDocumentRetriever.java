@@ -69,7 +69,8 @@ public final class PgVectorDocumentRetriever implements DocumentRetriever {
         value(metadata, "contractId"),
         value(metadata, "documentType"),
         value(metadata, "filename"),
-        integerValue(metadata));
+        integerValue(metadata),
+        value(metadata, "section"));
   }
 
   private String value(final Map<String, Object> metadata, final String key) {

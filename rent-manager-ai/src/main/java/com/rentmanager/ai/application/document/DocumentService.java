@@ -1,6 +1,6 @@
 package com.rentmanager.ai.application.document;
 
-import com.rentmanager.ai.adapter.out.ai.PdfUploadValidator;
+import com.rentmanager.ai.adapter.out.ai.DocumentUploadValidator;
 import com.rentmanager.ai.domain.document.DocumentException;
 import com.rentmanager.ai.domain.document.DocumentId;
 import com.rentmanager.ai.domain.document.DocumentMetadata;
@@ -30,14 +30,14 @@ public final class DocumentService {
   private static final Logger LOG = LoggerFactory.getLogger(DocumentService.class);
   private final DocumentRepository repository;
   private final DocumentStorage storage;
-  private final PdfUploadValidator validator;
+  private final DocumentUploadValidator validator;
   private final DocumentIndexer indexer;
   private final TransactionTemplate transactions;
 
   public DocumentService(
       final DocumentRepository repository,
       final DocumentStorage storage,
-      final PdfUploadValidator validator,
+      final DocumentUploadValidator validator,
       final DocumentIndexer indexer,
       final PlatformTransactionManager transactionManager,
       @Value("${app.indexing.transaction-timeout-seconds}") final int transactionTimeoutSeconds) {
@@ -52,7 +52,7 @@ public final class DocumentService {
   public DocumentMetadata upload(
       final DocumentScope scope, final DocumentType type, final MultipartFile file) {
     Objects.requireNonNull(type, "Document type is required");
-    final var pdf = validator.validate(file);
+    final var upload = validator.validate(file);
     final String id = DocumentId.create(scope, type);
     final UUID fileId = UUID.randomUUID();
     final Instant now = Instant.now();
@@ -65,7 +65,7 @@ public final class DocumentService {
                       ? repository.find(scope, id, true)
                       : Optional.<DocumentMetadata>empty();
               // Each upload writes a new physical version; the old file survives until commit.
-              final String path = storage.save(scope, fileId, pdf.content());
+              final String path = storage.save(scope, fileId, upload.format(), upload.content());
               TransactionSynchronizationManager.registerSynchronization(
                   new TransactionSynchronization() {
                     @Override
@@ -73,7 +73,7 @@ public final class DocumentService {
                       if (completion == STATUS_ROLLED_BACK) {
                         cleanup(id, () -> storage.remove(path));
                       } else if (completion == STATUS_UNKNOWN) {
-                        // Never delete the PDF if the database might have committed its registry
+                        // Never delete the file if the database might have committed its registry
                         // row.
                         LOG.error(
                             "Upload transaction outcome unknown for document {}; retain file and reconcile registry",
@@ -99,11 +99,11 @@ public final class DocumentService {
                       scope.propertyId(),
                       scope.contractId(),
                       type,
-                      pdf.filename(),
-                      fileId + ".pdf",
+                      upload.filename(),
+                      fileId + upload.format().extension(),
                       path,
-                      "application/pdf",
-                      pdf.content().length,
+                      upload.format().contentType(),
+                      upload.content().length,
                       previous.map(DocumentMetadata::createdAt).orElse(now),
                       now);
               repository.insert(document);

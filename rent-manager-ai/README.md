@@ -147,12 +147,16 @@ download and deletion, is scoped by both references. This is data scoping, not u
 | --- | --- | --- |
 | POST | none | Multipart `file` and `type`; HTTP 201, metadata and Location header |
 | GET | none | HTTP 200, array of registered documents |
-| GET | `/{documentId}` | HTTP 200, inline PDF; append `?download=true` for attachment |
+| GET | `/{documentId}` | HTTP 200, original file and media type; append `?download=true` for attachment |
 | DELETE | `/{documentId}` | HTTP 204 after registry and file deletion |
 
 Types: `RENT_CONTRACT`, `GUARANTEE`, `ANNEX`, `INVENTORY`, `HANDOVER`, `OTHER`.
-Uploads require `application/pdf`, a `.pdf` filename, valid PDF structure, at least one page,
-no encryption, and at most 20 MiB. Scanned PDFs can be stored; there is no OCR or text indexing.
+Uploads accept PDF (`.pdf`, `application/pdf`) and Word DOCX (`.docx`,
+`application/vnd.openxmlformats-officedocument.wordprocessingml.document`). PDFs must have at least one page.
+Both formats require valid, unencrypted files with readable text and a maximum size of 20 MiB.
+DOCX indexing reads paragraphs and tables in order, splits on Word headings and uppercase clause
+labels, then applies the same token splitter used for PDF. DOCX source metadata uses section
+headings when available. PDF source metadata uses page numbers.
 The total multipart request limit is 21 MiB. Filename directories are stripped; filenames
 with control characters or more than 255 characters are rejected.
 
@@ -179,15 +183,15 @@ Upload and list metadata use this shape:
 
 List responses wrap these records in an array. Internal paths and stored filenames are not
 returned. Downloads preserve the original filename and use `no-store` and `nosniff` headers.
-Invalid PDFs, invalid scope references or unknown types return 400; unsupported file types return 415;
-oversized uploads return 413; missing or out-of-scope documents return 404. Registry/storage
+Invalid documents, invalid scope references or unknown types return 400; unsupported file types return 415;
+oversized uploads return 413; documents without readable text return 422; missing or out-of-scope documents return 404. Registry/storage
 outages return 503. Errors use Spring's `application/problem+json` format without SQL or
 physical paths in the response.
 
-PDFs live at `properties/{propertyId}/contracts/{contractId}/{fileVersionUuid}.pdf` beneath the
+Original files live at `properties/{propertyId}/contracts/{contractId}/{fileVersionUuid}.{pdf|docx}` beneath the
 storage root. Duplicate original filenames never overwrite one another. PostgreSQL's
 `documents` table records the business document ID, references, type, original/stored filenames, relative path,
-MIME type, byte size and UTC creation/update timestamps; it never stores PDF bytes. Relative
+MIME type, byte size and UTC creation/update timestamps; it does not store the original file bytes. Relative
 paths allow moving the storage volume without rewriting registry paths.
 
 ### Transaction and filesystem cleanup
@@ -196,13 +200,13 @@ The service uses an explicit `TransactionTemplate`, so the orchestration remains
 and service classes can be `final` without transaction proxies.
 
 - Upload validates first, begins a database transaction, writes a temporary file and renames
-  it to its UUID filename, then inserts metadata. A confirmed rollback removes the PDF.
+  it to its UUID filename, then inserts metadata. A confirmed rollback removes the new file.
   A write failure cleans up the partial temporary file before any registry insert.
-- Delete locks the scoped registry row, renames the PDF to `<uuid>.pdf.deleting`, deletes the
+- Delete locks the scoped registry row, renames the file with a `.deleting` suffix, deletes the
   row and commits. After commit it unlinks the staged file; rollback restores the original.
   A missing physical file does not prevent deleting a stale registry row.
 - If the commit outcome is unknown, retain the physical file and log the document ID.
-  Removing it could destroy a PDF whose registry insert actually committed. A post-commit
+  Removing it could discard a file whose registry insert actually committed. A post-commit
   unlink failure returns 503 and logs the document ID; the registry row is already deleted.
 - A process crash or a second filesystem failure during compensation can require manual
   reconciliation. There is no distributed transaction, background cleanup job or automatic
@@ -211,14 +215,14 @@ and service classes can be `final` without transaction proxies.
 For reconciliation, stop the AI application while leaving PostgreSQL available. Use the
 logged document ID and registry `storage_path` to inspect the exact file. A `.deleting` file with a
 remaining registry row should be restored to its original name (provided no original exists);
-one without a row can be removed. An upload PDF without a registry row can be removed after
+one without a row can be removed. An uploaded file without a registry row can be removed after
 confirming no upload is active. Remove stale `.upload-*.tmp` files only while the service is
 stopped. Preserve anything ambiguous and investigate before deleting. A missing registered
 file requires restoring a backup or explicitly deleting its stale registry entry via the API.
 
 ### Verification
 
-`mvn verify` (also run during the Docker build) covers PDF validation, filesystem safety,
+`mvn verify` (also run during the Docker build) covers DOCX chunking, PDF validation, filesystem safety,
 duplicate filenames, scoped access and transaction compensation/uncertain outcomes.
 The symlink test runs on Linux/macOS; Docker runs it on Windows hosts too.
 

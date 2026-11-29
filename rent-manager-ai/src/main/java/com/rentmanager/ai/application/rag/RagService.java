@@ -18,6 +18,13 @@ public final class RagService {
     this.chatClient = chatClient;
   }
 
+  private static String location(final RetrievedDocumentChunk chunk) {
+    if (chunk.section() != null) {
+      return "Section: " + chunk.section();
+    }
+    return chunk.page() == null ? "" : "Page: " + chunk.page();
+  }
+
   public String ask(final String propertyId, final String contractId, final String question) {
 
     final List<RetrievedDocumentChunk> chunks =
@@ -31,7 +38,7 @@ public final class RagService {
         chunk -> {
           System.out.println("====== RETRIEVED CHUNK ======");
           System.out.println("File: " + chunk.filename());
-          System.out.println("Page: " + chunk.page());
+          System.out.println(location(chunk));
           System.out.println("Text: " + chunk.text());
         });
 
@@ -41,14 +48,11 @@ public final class RagService {
                 chunk ->
                     """
                         Source: %s
-                        Page: %s
+                        %s
                         Content:
                         %s
                         """
-                        .formatted(
-                            chunk.filename(),
-                            chunk.page() != null ? chunk.page() : "unknown",
-                            chunk.text()))
+                        .formatted(chunk.filename(), location(chunk), chunk.text()))
             .collect(Collectors.joining("\n---\n"));
 
     return chatClient

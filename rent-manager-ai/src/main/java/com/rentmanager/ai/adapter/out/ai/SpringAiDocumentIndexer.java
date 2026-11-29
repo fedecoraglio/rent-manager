@@ -15,17 +15,17 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public final class SpringAiDocumentIndexer implements DocumentIndexer {
   private static final Logger LOG = LoggerFactory.getLogger(SpringAiDocumentIndexer.class);
   private static final int BATCH_SIZE = 16;
-  private final PdfChunker chunker;
+  private final DocumentChunker chunker;
   private final VectorStore vectorStore;
 
-  public SpringAiDocumentIndexer(final PdfChunker chunker, final VectorStore vectorStore) {
+  public SpringAiDocumentIndexer(final DocumentChunker chunker, final VectorStore vectorStore) {
     this.chunker = chunker;
     this.vectorStore = vectorStore;
   }
 
-  public void index(final DocumentMetadata document, final byte[] pdf) {
+  public void index(final DocumentMetadata document, final byte[] content) {
     requireTransaction();
-    final var chunks = chunker.chunks(document, pdf);
+    final var chunks = chunker.chunks(document, content);
     try {
       for (int start = 0; start < chunks.size(); start += BATCH_SIZE) {
         // add() invokes Ollama's EmbeddingModel, then writes vectors using the shared JDBC

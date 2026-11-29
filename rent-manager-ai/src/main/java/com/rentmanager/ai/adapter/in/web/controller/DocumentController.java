@@ -67,7 +67,7 @@ public final class DocumentController {
             .filename(result.document().originalFilename(), StandardCharsets.UTF_8)
             .build();
     return ResponseEntity.ok()
-        .contentType(MediaType.APPLICATION_PDF)
+        .contentType(MediaType.parseMediaType(result.document().contentType()))
         .contentLength(result.content().length)
         .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
         .header(HttpHeaders.CACHE_CONTROL, "no-store")

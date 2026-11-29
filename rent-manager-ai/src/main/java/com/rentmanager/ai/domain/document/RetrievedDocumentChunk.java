@@ -7,4 +7,5 @@ public record RetrievedDocumentChunk(
     String contractId,
     String documentType,
     String filename,
-    Integer page) {}
+    Integer page,
+    String section) {}

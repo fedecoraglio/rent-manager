@@ -5,7 +5,11 @@ import (
 	"time"
 )
 
-const MaxDocumentBytes int64 = 20 * 1024 * 1024
+const (
+	MaxDocumentBytes int64 = 20 * 1024 * 1024
+	DocumentMimePDF        = "application/pdf"
+	DocumentMimeDOCX       = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+)
 
 type DocumentScope struct{ PropertyID, ContractID int64 }
 
@@ -23,6 +27,7 @@ type DocumentUpload struct {
 type DocumentDownload struct {
 	Content            []byte
 	ContentDisposition string
+	ContentType        string
 }
 
 const (

@@ -73,11 +73,11 @@ func (c *Client) request(ctx context.Context, method, endpoint, contentType stri
 	case 409:
 		code, message = domain.ErrCodeConflictingData, "Conflicting document operation"
 	case 413:
-		code, message = domain.ErrCodeDocumentTooLarge, "PDF files must not exceed 20 MiB"
+		code, message = domain.ErrCodeDocumentTooLarge, "Documents must not exceed 20 MiB"
 	case 415:
-		code, message = domain.ErrCodeDocumentUnsupported, "Only PDF documents are supported"
+		code, message = domain.ErrCodeDocumentUnsupported, "Only PDF and DOCX documents are supported"
 	case 422:
-		code, message = domain.ErrCodeDocumentUnprocessable, "The PDF must contain readable text and must not be encrypted"
+		code, message = domain.ErrCodeDocumentUnprocessable, "The document must contain readable text and must not be encrypted"
 	case 504:
 		code, message = domain.ErrCodeAITimeout, "The AI service timed out"
 	}
@@ -104,13 +104,17 @@ func decode(response *http.Response, target any) error {
 	return nil
 }
 func (c *Client) Upload(ctx context.Context, scope domain.DocumentScope, upload domain.DocumentUpload) (*domain.Document, error) {
-	// Bounded by the HTTP adapter and use case; rebuilding multipart preserves PDF bytes.
+	// Bounded by the HTTP adapter and use case; rebuilding multipart preserves the original bytes.
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
 	header := make(textproto.MIMEHeader)
 	// FormatMediaType quotes the supplied name and prevents multipart header injection.
 	header.Set("Content-Disposition", mime.FormatMediaType("form-data", map[string]string{"name": "file", "filename": upload.Filename}))
-	header.Set("Content-Type", "application/pdf")
+	contentType := upload.ContentType
+	if contentType == "" {
+		contentType = domain.DocumentMimePDF
+	}
+	header.Set("Content-Type", contentType)
 	part, err := writer.CreatePart(header)
 	if err != nil {
 		return nil, unavailable(err)
@@ -120,7 +124,7 @@ func (c *Client) Upload(ctx context.Context, scope domain.DocumentScope, upload 
 		return nil, unavailable(err)
 	}
 	if n > domain.MaxDocumentBytes {
-		return nil, domain.NewAppError(domain.ErrCodeDocumentTooLarge, "PDF files must not exceed 20 MiB")
+		return nil, domain.NewAppError(domain.ErrCodeDocumentTooLarge, "Documents must not exceed 20 MiB")
 	}
 	if err = writer.WriteField("type", upload.Type); err != nil {
 		return nil, unavailable(err)
@@ -165,9 +169,13 @@ func (c *Client) Download(ctx context.Context, scope domain.DocumentScope, id st
 		return nil, unavailable(err)
 	}
 	if int64(len(content)) > domain.MaxDocumentBytes {
-		return nil, unavailable(fmt.Errorf("upstream PDF exceeds limit"))
+		return nil, unavailable(fmt.Errorf("upstream document exceeds limit"))
 	}
-	return &domain.DocumentDownload{Content: content, ContentDisposition: response.Header.Get("Content-Disposition")}, nil
+	contentType, _, err := mime.ParseMediaType(response.Header.Get("Content-Type"))
+	if err != nil || (contentType != domain.DocumentMimePDF && contentType != domain.DocumentMimeDOCX) {
+		return nil, unavailable(fmt.Errorf("unsupported upstream document media type"))
+	}
+	return &domain.DocumentDownload{Content: content, ContentDisposition: response.Header.Get("Content-Disposition"), ContentType: contentType}, nil
 }
 func (c *Client) Delete(ctx context.Context, scope domain.DocumentScope, id string) error {
 	response, err := c.request(ctx, http.MethodDelete, c.path(scope)+"/documents/"+url.PathEscape(id), "", nil)

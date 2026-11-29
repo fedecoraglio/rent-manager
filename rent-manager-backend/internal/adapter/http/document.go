@@ -9,6 +9,7 @@ import (
 	"rent-manager-backend/internal/core/domain"
 	documentUseCase "rent-manager-backend/internal/core/usecase/document"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -90,8 +91,11 @@ func (h *DocumentHandler) Upload(ctx *gin.Context) {
 	}
 	file := files[0]
 	contentType, _, err := mime.ParseMediaType(file.Header.Get("Content-Type"))
-	if err != nil || contentType != "application/pdf" {
-		handleError(ctx, domain.NewAppError(domain.ErrCodeDocumentUnsupported, "Only application/pdf is supported"))
+	if err == nil && contentType == "application/octet-stream" && strings.HasSuffix(strings.ToLower(file.Filename), ".docx") {
+		contentType = domain.DocumentMimeDOCX
+	}
+	if err != nil || (contentType != domain.DocumentMimePDF && contentType != domain.DocumentMimeDOCX) {
+		handleError(ctx, domain.NewAppError(domain.ErrCodeDocumentUnsupported, "Only PDF and DOCX documents are supported"))
 		return
 	}
 	input, err := file.Open()
@@ -147,7 +151,7 @@ func (h *DocumentHandler) Download(ctx *gin.Context) {
 	ctx.Header("Cache-Control", "no-store")
 	ctx.Header("X-Content-Type-Options", "nosniff")
 	ctx.Header("Content-Disposition", result.ContentDisposition)
-	ctx.Data(http.StatusOK, "application/pdf", result.Content)
+	ctx.Data(http.StatusOK, result.ContentType, result.Content)
 }
 func (h *DocumentHandler) Delete(ctx *gin.Context) {
 	id, ok := documentContractID(ctx)

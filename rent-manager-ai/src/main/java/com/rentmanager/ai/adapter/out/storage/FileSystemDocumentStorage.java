@@ -1,6 +1,7 @@
 package com.rentmanager.ai.adapter.out.storage;
 
 import com.rentmanager.ai.domain.document.DocumentException;
+import com.rentmanager.ai.domain.document.DocumentFormat;
 import com.rentmanager.ai.domain.document.DocumentScope;
 import com.rentmanager.ai.port.out.DocumentStorage;
 import java.io.IOException;
@@ -22,9 +23,16 @@ public final class FileSystemDocumentStorage implements DocumentStorage {
   }
 
   @Override
-  public String save(final DocumentScope scope, final UUID id, final byte[] content) {
+  public String save(
+      final DocumentScope scope, final UUID id, final DocumentFormat format, final byte[] content) {
     final String relative =
-        "properties/" + scope.propertyId() + "/contracts/" + scope.contractId() + "/" + id + ".pdf";
+        "properties/"
+            + scope.propertyId()
+            + "/contracts/"
+            + scope.contractId()
+            + "/"
+            + id
+            + format.extension();
     final Path target = resolve(relative);
     try {
       Files.createDirectories(target.getParent());

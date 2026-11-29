@@ -12,7 +12,7 @@ All endpoints below require `Authorization: Bearer <token>`:
 | --- | --- | --- |
 | POST | /v1/rental-contracts/:rentalContractId/documents | Multipart `file` + `type`; 201 with `{data: document}` and backend Location |
 | GET | /v1/rental-contracts/:rentalContractId/documents | 200 with `{data: [...]}` |
-| GET | /v1/rental-contracts/:rentalContractId/documents/:documentId | PDF inline; `?download=true` for attachment |
+| GET | /v1/rental-contracts/:rentalContractId/documents/:documentId | Original file with its media type; `?download=true` for attachment |
 | DELETE | /v1/rental-contracts/:rentalContractId/documents/:documentId | 204 |
 | POST | /v1/rental-contracts/:rentalContractId/chat | JSON `{question: "..."}`; 200 with `{data: {answer: "..."}}` |
 
@@ -43,11 +43,11 @@ and validates questions. Shared policy helpers validate document/contract IDs.
 Policies are injected through constructors from the composition root, matching
 other backend write policies. Contract lookup and property scope resolution remain
 use-case orchestration. Multipart parsing, MIME headers and HTTP body limits remain
-in the HTTP adapter; PDF parsing and text extraction remain in the AI service.
+in the HTTP adapter; PDF and DOCX parsing and text extraction remain in the AI service.
 
-The backend reconstructs multipart while preserving PDF bytes. Maximum file size
+The backend reconstructs multipart while preserving the original bytes. Maximum file size
 is 20 MiB, total multipart body 21 MiB. File headers are encoded safely; the AI
-service still validates PDF contents, encryption, filename and readable text.
+service still validates document contents, encryption, filename and readable text.
 Requests and downloads are bounded. Request cancellation propagates to AI; there
 are no automatic retries of uploads, deletes or chat. Do not assume cancellation
 proves an upstream write was rolled back; inspect the document list before retrying.
@@ -120,9 +120,9 @@ contract IDs, routes and response envelopes.
 
 PostgreSQL 17/pgvector stores registry and vectors on postgres-data (5Gi). Ollama
 bootstraps nomic-embed-text and qwen2.5:3b-instruct on ollama-data (10Gi). Original
-PDFs live on ai-documents (5Gi), mounted at /app/storage. AI waits for PostgreSQL
+Original documents live on ai-documents (5Gi), mounted at /app/storage. AI waits for PostgreSQL
 credentials and both models. Flyway applies pending migrations at startup.
 Keep postgres-secret local/ignored and create it only if explicitly missing; do
 not overwrite a live Secret or rotate initialized database credentials this way.
 Allow at least 8Gi Docker Desktop memory, preferably more for the full stack.
-Backup PostgreSQL and original PDFs together. Compose volumes are not imported.
+Backup PostgreSQL and original documents together. Compose volumes are not imported.
