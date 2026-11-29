@@ -1,10 +1,12 @@
 package com.rentmanager.ai.adapter.in.web.controller;
 
+import com.rentmanager.ai.adapter.in.web.response.DocumentResponse;
+import com.rentmanager.ai.application.document.DocumentService;
+import com.rentmanager.ai.domain.document.DocumentScope;
+import com.rentmanager.ai.domain.document.DocumentType;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-
-import com.rentmanager.ai.adapter.in.web.response.DocumentResponse;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -17,9 +19,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import com.rentmanager.ai.domain.document.DocumentScope;
-import com.rentmanager.ai.domain.document.DocumentType;
-import com.rentmanager.ai.application.document.DocumentService;
 
 @RestController
 @RequestMapping("/properties/{propertyId}/contracts/{contractId}/documents")

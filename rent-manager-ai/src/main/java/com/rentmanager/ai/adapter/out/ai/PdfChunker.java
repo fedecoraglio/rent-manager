@@ -1,13 +1,12 @@
 package com.rentmanager.ai.adapter.out.ai;
 
+import com.rentmanager.ai.domain.document.DocumentException;
+import com.rentmanager.ai.domain.document.DocumentMetadata;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
-
-import com.rentmanager.ai.domain.document.DocumentException;
-import com.rentmanager.ai.domain.document.DocumentMetadata;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.reader.pdf.PagePdfDocumentReader;
 import org.springframework.ai.reader.pdf.config.PdfDocumentReaderConfig;

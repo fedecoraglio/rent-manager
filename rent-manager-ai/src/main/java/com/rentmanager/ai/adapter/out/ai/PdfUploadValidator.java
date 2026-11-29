@@ -1,14 +1,13 @@
 package com.rentmanager.ai.adapter.out.ai;
 
+import com.rentmanager.ai.domain.document.DocumentException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
-
 import org.apache.pdfbox.Loader;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
-import com.rentmanager.ai.domain.document.DocumentException;
 
 @Component
 public final class PdfUploadValidator {

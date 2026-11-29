@@ -1,24 +1,23 @@
 package com.rentmanager.ai.application.document;
 
+import com.rentmanager.ai.adapter.out.ai.PdfUploadValidator;
+import com.rentmanager.ai.domain.document.DocumentException;
+import com.rentmanager.ai.domain.document.DocumentId;
+import com.rentmanager.ai.domain.document.DocumentMetadata;
+import com.rentmanager.ai.domain.document.DocumentScope;
+import com.rentmanager.ai.domain.document.DocumentType;
+import com.rentmanager.ai.port.out.DocumentIndexer;
+import com.rentmanager.ai.port.out.DocumentRepository;
+import com.rentmanager.ai.port.out.DocumentStorage;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-
-import com.rentmanager.ai.port.out.DocumentIndexer;
-import com.rentmanager.ai.port.out.DocumentRepository;
-import com.rentmanager.ai.port.out.DocumentStorage;
-import com.rentmanager.ai.domain.document.DocumentException;
-import com.rentmanager.ai.domain.document.DocumentMetadata;
-import com.rentmanager.ai.domain.document.DocumentScope;
-import com.rentmanager.ai.domain.document.DocumentType;
-import com.rentmanager.ai.domain.document.DocumentId;
-import com.rentmanager.ai.adapter.out.ai.PdfUploadValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronization;

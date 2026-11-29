@@ -1,17 +1,16 @@
 package com.rentmanager.ai.adapter.out.storage;
 
+import com.rentmanager.ai.domain.document.DocumentException;
+import com.rentmanager.ai.domain.document.DocumentScope;
+import com.rentmanager.ai.port.out.DocumentStorage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.UUID;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import com.rentmanager.ai.domain.document.DocumentException;
-import com.rentmanager.ai.domain.document.DocumentScope;
-import com.rentmanager.ai.port.out.DocumentStorage;
 
 @Component
 public final class FileSystemDocumentStorage implements DocumentStorage {

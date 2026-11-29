@@ -1,10 +1,9 @@
 package com.rentmanager.ai.adapter.out.persistence.postgres;
 
-import java.util.List;
-import java.util.Map;
-
 import com.rentmanager.ai.domain.document.RetrievedDocumentChunk;
 import com.rentmanager.ai.port.out.DocumentRetriever;
+import java.util.List;
+import java.util.Map;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;

@@ -1,7 +1,6 @@
 package com.rentmanager.ai.port.out;
 
 import com.rentmanager.ai.domain.document.RetrievedDocumentChunk;
-
 import java.util.List;
 
 public interface DocumentRetriever {

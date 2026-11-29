@@ -1,18 +1,17 @@
 package com.rentmanager.ai.adapter.out.persistence.postgres;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.util.List;
-import java.util.Optional;
-
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Component;
 import com.rentmanager.ai.domain.document.DocumentException;
 import com.rentmanager.ai.domain.document.DocumentMetadata;
 import com.rentmanager.ai.domain.document.DocumentScope;
 import com.rentmanager.ai.domain.document.DocumentType;
 import com.rentmanager.ai.port.out.DocumentRepository;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
 
 // JdbcTemplate already translates SQL exceptions; no repository proxy is needed.
 @Component

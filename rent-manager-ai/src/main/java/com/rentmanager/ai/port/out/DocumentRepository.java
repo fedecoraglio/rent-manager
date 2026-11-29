@@ -1,10 +1,9 @@
 package com.rentmanager.ai.port.out;
 
-import java.util.List;
-import java.util.Optional;
-
 import com.rentmanager.ai.domain.document.DocumentMetadata;
 import com.rentmanager.ai.domain.document.DocumentScope;
+import java.util.List;
+import java.util.Optional;
 
 public interface DocumentRepository {
   void lockScope(DocumentScope scope);

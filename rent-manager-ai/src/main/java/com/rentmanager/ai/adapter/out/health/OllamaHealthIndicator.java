@@ -1,7 +1,6 @@
 package com.rentmanager.ai.adapter.out.health;
 
 import java.time.Duration;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;

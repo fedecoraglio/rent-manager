@@ -1,9 +1,8 @@
 package com.rentmanager.ai.adapter.in.web.response;
 
-import java.time.Instant;
-
 import com.rentmanager.ai.domain.document.DocumentMetadata;
 import com.rentmanager.ai.domain.document.DocumentType;
+import java.time.Instant;
 
 public record DocumentResponse(
     String id,
