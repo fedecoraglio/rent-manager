@@ -1,0 +1,26 @@
+# Contract documents browser regression tests
+
+This suite exercises the Angular app in Chromium with mocked Go responses. It
+does not exercise the real backend or index files. Playwright is a standalone
+test tool; it does not change the app's package dependencies or lockfile.
+
+From the frontend directory, run `npm ci` and `npm start`. In a second POSIX
+shell, also from the frontend directory:
+
+```sh
+tool_dir="$(mktemp -d)"
+npm install --prefix "$tool_dir" playwright@1.65.2
+"$tool_dir/node_modules/.bin/playwright" install chromium
+NODE_PATH="$tool_dir/node_modules" node --test tests/contract-documents.browser.test.cjs
+```
+
+With a compatible system Chromium installed, set
+`RM_CHROMIUM_PATH=/path/to/chromium` on the test invocation and skip the
+browser download. Set `RM_BASE_URL` to test an app served at a different
+address and `RM_SCREENSHOTS` to save desktop and mobile screenshots.
+
+If `npm ci` reports a lockfile mismatch from optional peer dependencies, retry
+with `npm ci --legacy-peer-deps` without regenerating the lockfile. In
+environments where Chromium cannot retrieve Google Fonts,
+`RM_MATERIAL_ICONS_FONT=/path/to/MaterialIcons.ttf` can load a local copy for
+screenshots only.

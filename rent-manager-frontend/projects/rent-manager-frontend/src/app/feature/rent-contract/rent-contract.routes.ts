@@ -30,6 +30,13 @@ export default [
         path: 'view/:id',
         component: RentContractViewComponent,
       },
+      {
+        path: 'documents/:id',
+        loadComponent: () =>
+          import('./documents/rent-contract-documents.component').then(
+            (m) => m.RentContractDocumentsComponent,
+          ),
+      },
     ],
   },
 ] as Routes;
