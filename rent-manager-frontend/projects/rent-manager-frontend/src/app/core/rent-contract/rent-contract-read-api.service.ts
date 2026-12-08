@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
@@ -27,9 +27,9 @@ export class RentContractReadApiService {
       .pipe(map((response) => response));
   }
 
-  getById$(id: number): Observable<ApiResponse<RentContract>> {
+  getById$(id: number, context?: HttpContext): Observable<ApiResponse<RentContract>> {
     return this.http
-      .get<ApiResponse<RentContract>>(`${this.baseUrl}/${id}`)
+      .get<ApiResponse<RentContract>>(`${this.baseUrl}/${id}`, { context })
       .pipe(map((response) => response));
   }
 }

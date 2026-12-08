@@ -1,0 +1,250 @@
+<section class="space-y-6">
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <h1 class="text-3xl font-extrabold tracking-tight text-slate-950">
+      {{ 'rentContracts.documents.title' | translate }}
+    </h1>
+    <a mat-stroked-button routerLink="/app/rent-contracts">
+      <mat-icon>arrow_back</mat-icon>
+      {{ 'rentContracts.documents.back' | translate }}
+    </a>
+  </header>
+
+  @if (state.contract(); as contract) {
+    <section class="rounded-3xl bg-white p-5 shadow-sm" aria-labelledby="contract-details">
+      <h2 id="contract-details" class="mb-4 text-xl font-bold">
+        {{ 'rentContracts.documents.details' | translate }}
+      </h2>
+      <dl class="grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-3">
+        <div>
+          <dt class="font-semibold text-slate-600">{{ 'rentContracts.table.id' | translate }}</dt>
+          <dd>{{ contract.id }}</dd>
+        </div>
+        @if (contract.property?.title; as title) {
+          <div>
+            <dt class="font-semibold text-slate-600">
+              {{ 'rentContracts.table.property' | translate }}
+            </dt>
+            <dd class="break-words">{{ title }}</dd>
+          </div>
+        }
+        @if (contract.tenant?.name; as tenant) {
+          <div>
+            <dt class="font-semibold text-slate-600">
+              {{ 'rentContracts.table.tenant' | translate }}
+            </dt>
+            <dd class="break-words">{{ tenant }}</dd>
+          </div>
+        }
+        @if (contract.start_date) {
+          <div>
+            <dt class="font-semibold text-slate-600">
+              {{ 'rentContracts.table.startDate' | translate }}
+            </dt>
+            <dd>{{ contract.start_date }}</dd>
+          </div>
+        }
+        @if (contract.end_date) {
+          <div>
+            <dt class="font-semibold text-slate-600">
+              {{ 'rentContracts.table.endDate' | translate }}
+            </dt>
+            <dd>{{ contract.end_date }}</dd>
+          </div>
+        }
+        @if (contract.status_id) {
+          <div>
+            <dt class="font-semibold text-slate-600">
+              {{ 'rentContracts.documents.status' | translate }}
+            </dt>
+            <dd>{{ state.status()?.name || contract.status_id }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    <section
+      class="space-y-3 rounded-3xl bg-white p-5 shadow-sm"
+      aria-labelledby="contract-document-list"
+      [attr.aria-busy]="state.listState() === 'loading'"
+    >
+      <h2 id="contract-document-list" class="text-xl font-bold">
+        {{ 'rentContracts.documents.list' | translate }}
+      </h2>
+      @switch (state.listState()) {
+        @case ('loading') {
+          <p role="status" class="text-sm text-slate-600">
+            {{ 'rentContracts.documents.loadingList' | translate }}
+          </p>
+        }
+        @case ('error') {
+          <p role="alert" class="text-sm text-red-700">
+            {{
+              (state.uploadedButNotRefreshed()
+                ? 'rentContracts.documents.refreshAfterUploadFailed'
+                : 'rentContracts.documents.listError'
+              ) | translate
+            }}
+          </p>
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="state.refresh()"
+            [disabled]="state.uploading()"
+          >
+            {{ 'rentContracts.documents.retry' | translate }}
+          </button>
+        }
+        @case ('ready') {
+          @if (state.documents().length) {
+            <div class="overflow-x-auto rounded-2xl border border-slate-200">
+              <table mat-table [dataSource]="state.documents()" class="w-full">
+                <ng-container matColumnDef="filename">
+                  <th mat-header-cell *matHeaderCellDef scope="col">
+                    {{ 'rentContracts.documents.filename' | translate }}
+                  </th>
+                  <td mat-cell *matCellDef="let document" class="max-w-80 break-all">
+                    {{ document.filename }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="type">
+                  <th mat-header-cell *matHeaderCellDef scope="col">
+                    {{ 'rentContracts.documents.type' | translate }}
+                  </th>
+                  <td mat-cell *matCellDef="let document">
+                    {{ 'rentContracts.documents.types.' + document.type | translate }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="createdAt">
+                  <th mat-header-cell *matHeaderCellDef scope="col">
+                    {{ 'rentContracts.documents.createdAt' | translate }}
+                  </th>
+                  <td mat-cell *matCellDef="let document">
+                    {{ document.createdAt | date: 'dd/MM/yyyy' }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="size">
+                  <th mat-header-cell *matHeaderCellDef scope="col">
+                    {{ 'rentContracts.documents.size' | translate }}
+                  </th>
+                  <td mat-cell *matCellDef="let document" class="whitespace-nowrap">
+                    {{
+                      'rentContracts.documents.bytes'
+                        | translate: { value: (document.size | number) }
+                    }}
+                  </td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="columns"></tr>
+                <tr mat-row *matRowDef="let row; columns: columns"></tr>
+              </table>
+            </div>
+          } @else {
+            <p class="text-sm text-slate-600">
+              {{ 'rentContracts.documents.emptyList' | translate }}
+            </p>
+          }
+        }
+      }
+    </section>
+
+    <section
+      class="space-y-3 rounded-3xl bg-white p-5 shadow-sm"
+      aria-labelledby="add-contract-document"
+    >
+      <h2 id="add-contract-document" class="text-xl font-bold">
+        {{ 'rentContracts.documents.add' | translate }}
+      </h2>
+      <form (submit)="submit($event)" novalidate>
+        <div class="grid gap-4 md:grid-cols-2">
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'rentContracts.documents.documentType' | translate }}</mat-label>
+            <mat-select
+              required
+              [value]="state.type()"
+              (selectionChange)="state.type.set($event.value)"
+              [disabled]="state.uploading()"
+            >
+              @for (type of types; track type) {
+                <mat-option [value]="type">{{
+                  'rentContracts.documents.types.' + type | translate
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <div class="space-y-1">
+            <label for="contract-document-file" class="block text-sm font-semibold">
+              {{ 'rentContracts.documents.file' | translate }}
+            </label>
+            <input
+              #fileInput
+              id="contract-document-file"
+              type="file"
+              class="block max-w-full text-sm"
+              [accept]="accept"
+              [disabled]="state.uploading()"
+              [attr.aria-invalid]="!!state.fileError()"
+              aria-describedby="contract-file-help"
+              required
+              (change)="selectFile(fileInput)"
+            />
+            <p id="contract-file-help" class="text-sm text-slate-600">
+              {{ 'rentContracts.documents.fileHelp' | translate }}
+            </p>
+            @if (state.file(); as file) {
+              <p class="break-all text-sm">
+                {{ file.name }} ({{
+                  'rentContracts.documents.bytes' | translate: { value: (file.size | number) }
+                }})
+              </p>
+            }
+            @if (state.fileError(); as error) {
+              <p role="alert" class="text-sm text-red-700">
+                {{ 'rentContracts.documents.' + error | translate }}
+              </p>
+            }
+          </div>
+        </div>
+
+        @if (state.type() === 'RENT_CONTRACT' && state.listState() !== 'ready') {
+          <p class="mt-3 text-sm text-slate-600">
+            {{ 'rentContracts.documents.checkExistingFirst' | translate }}
+          </p>
+        }
+        @if (state.uploadError(); as error) {
+          <p class="my-3 text-sm text-red-700" role="alert">
+            {{ 'rentContracts.documents.' + error | translate }}
+          </p>
+        }
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <button mat-flat-button color="primary" type="submit" [disabled]="!state.canUpload()">
+            <mat-icon>upload_file</mat-icon>
+            {{ 'rentContracts.documents.upload' | translate }}
+          </button>
+          @if (state.awaitingRefresh()) {
+            <button
+              mat-stroked-button
+              type="button"
+              (click)="state.refresh()"
+              [disabled]="state.listState() === 'loading'"
+            >
+              {{ 'rentContracts.documents.refresh' | translate }}
+            </button>
+          }
+          @if (state.uploading()) {
+            <p role="status" class="text-sm text-slate-700">
+              {{ 'rentContracts.documents.processing' | translate }}
+            </p>
+          }
+        </div>
+      </form>
+    </section>
+  } @else if (state.contractError(); as error) {
+    <p role="alert" class="rounded-2xl bg-white p-5 text-red-700">
+      {{ 'rentContracts.documents.' + error | translate }}
+    </p>
+  } @else {
+    <p role="status" class="rounded-2xl bg-white p-5 text-slate-600">
+      {{ 'rentContracts.documents.loadingContract' | translate }}
+    </p>
+  }
+</section>
