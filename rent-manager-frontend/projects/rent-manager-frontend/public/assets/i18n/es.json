@@ -340,6 +340,35 @@
     }
   },
   "rentContracts": {
+    "chat": {
+      "action": "Chat con IA",
+      "title": "Chat del contrato",
+      "contract": "Contrato #{{id}}",
+      "close": "Cerrar chat",
+      "history": "Historial del chat",
+      "question": "Pregunta",
+      "send": "Enviar",
+      "retry": "Reintentar",
+      "checkingDocuments": "Consultando los documentos del contrato…",
+      "noDocuments": "Este contrato todavía no tiene documentos. Subí un documento para poder hacerle preguntas a la IA.",
+      "openDocuments": "Ir a documentos del contrato",
+      "documentError": "No se pudo consultar el listado de documentos.",
+      "intro": "Preguntá sobre los documentos cargados para este contrato.",
+      "independent": "Cada pregunta se procesa por separado. La IA no usa las respuestas anteriores.",
+      "you": "Vos",
+      "assistant": "Asistente",
+      "responding": "La IA está preparando una respuesta…",
+      "tooLong": "La pregunta no puede superar los 8000 bytes. Los acentos y emojis pueden ocupar más de un byte.",
+      "errors": {
+        "invalidQuestion": "La solicitud no es válida.",
+        "authentication": "Iniciá sesión de nuevo para continuar.",
+        "permission": "No tenés permiso para realizar esta acción.",
+        "contractMissing": "No se encontró el contrato.",
+        "unavailable": "El servicio de IA no está disponible en este momento.",
+        "timeout": "Se agotó el tiempo de espera. Podés reintentar la consulta.",
+        "requestFailed": "No se pudo completar la consulta. Podés reintentar."
+      }
+    },
     "documents": {
       "action": "Documentos",
       "title": "Documentos del contrato",

@@ -24,3 +24,16 @@ with `npm ci --legacy-peer-deps` without regenerating the lockfile. In
 environments where Chromium cannot retrieve Google Fonts,
 `RM_MATERIAL_ICONS_FONT=/path/to/MaterialIcons.ttf` can load a local copy for
 screenshots only.
+
+## Contract AI chat
+
+The chat suite uses the same Chromium setup and mocks all Go endpoints. Run it
+with:
+
+```sh
+NODE_PATH="$tool_dir/node_modules" node --test tests/contract-chat.browser.test.cjs
+```
+
+Set `RM_CHAT_SCREENSHOTS` to capture the contract list and desktop/mobile chat.
+The screenshots and test questions use synthetic fixtures; these tests do not
+call the AI service or use a real contract.
