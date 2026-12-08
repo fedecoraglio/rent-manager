@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -9,10 +16,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { PropertyReadService } from '@core/property/property-read.service';
 import { RentContractReadService } from '@core/rent-contract/rent-contract-read.service';
+import { RentContract } from '@core/rent-contract/rent-contract.model';
+import { RentContractChatComponent } from '../chat/rent-contract-chat.component';
 import { RentContractListTableComponent } from './table/rent-contract-list-table.component';
 
 @Component({
@@ -27,6 +37,8 @@ import { RentContractListTableComponent } from './table/rent-contract-list-table
     MatPaginatorModule,
     MatProgressSpinnerModule,
     MatSelectModule,
+    MatSidenavModule,
+    RentContractChatComponent,
     TranslatePipe,
     RentContractListTableComponent,
   ],
@@ -44,6 +56,11 @@ export class RentContractListComponent implements OnInit {
   readonly propertyIdSignal = signal(0);
   readonly pageSignal = signal(1);
   readonly limitSignal = signal(10);
+  protected readonly chatContract = signal<RentContract | null>(null);
+  protected readonly chatOpen = signal(false);
+  private readonly chatPanel = viewChild(RentContractChatComponent);
+  private chatTrigger?: HTMLButtonElement;
+
   readonly load$ = new Subject<void>();
   readonly clearFilter$ = new Subject<void>();
 
@@ -93,6 +110,35 @@ export class RentContractListComponent implements OnInit {
 
   viewDocuments(id: number): void {
     void this.router.navigate(['/app/rent-contracts/documents', id]);
+  }
+
+  protected openChat({
+    contract,
+    trigger,
+  }: {
+    contract: RentContract;
+    trigger: HTMLButtonElement;
+  }): void {
+    this.chatContract.set(contract);
+    this.chatTrigger = trigger;
+    this.chatOpen.set(true);
+  }
+
+  protected requestChatClose(drawer: MatSidenav): void {
+    this.onChatClosing();
+    void drawer.close();
+  }
+
+  protected onChatClosing(): void {
+    this.chatPanel()?.stop();
+    this.chatOpen.set(false);
+  }
+
+  protected onChatClosed(): void {
+    if (this.chatOpen()) return;
+    this.chatContract.set(null);
+    if (this.chatTrigger?.isConnected) this.chatTrigger.focus({ preventScroll: true });
+    this.chatTrigger = undefined;
   }
 
   editRentContract(id: number): void {

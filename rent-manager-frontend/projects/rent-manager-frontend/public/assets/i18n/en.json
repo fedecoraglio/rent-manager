@@ -338,6 +338,35 @@
     }
   },
   "rentContracts": {
+    "chat": {
+      "action": "AI chat",
+      "title": "Contract chat",
+      "contract": "Contract #{{id}}",
+      "close": "Close chat",
+      "history": "Chat history",
+      "question": "Question",
+      "send": "Send",
+      "retry": "Retry",
+      "checkingDocuments": "Checking the contract documents…",
+      "noDocuments": "This contract has no documents yet. Upload a document to ask AI about it.",
+      "openDocuments": "Go to contract documents",
+      "documentError": "The document list could not be loaded.",
+      "intro": "Ask a question about the documents uploaded for this contract.",
+      "independent": "Questions are processed independently. AI does not use earlier answers.",
+      "you": "You",
+      "assistant": "Assistant",
+      "responding": "AI is preparing an answer…",
+      "tooLong": "Questions cannot exceed 8,000 bytes. Accents and emoji may use more than one byte.",
+      "errors": {
+        "invalidQuestion": "The request is invalid.",
+        "authentication": "Sign in again to continue.",
+        "permission": "You do not have permission to perform this action.",
+        "contractMissing": "The contract was not found.",
+        "unavailable": "The AI service is currently unavailable.",
+        "timeout": "The request timed out. You can try it again.",
+        "requestFailed": "The request could not be completed. You can try again."
+      }
+    },
     "documents": {
       "action": "Documents",
       "title": "Contract documents",
