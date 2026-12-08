@@ -91,6 +91,10 @@ export class RentContractListComponent implements OnInit {
     void this.router.navigate(['/app/rent-contracts/view', id]);
   }
 
+  viewDocuments(id: number): void {
+    void this.router.navigate(['/app/rent-contracts/documents', id]);
+  }
+
   editRentContract(id: number): void {
     void this.router.navigate(['/app/rent-contracts/edit', id]);
   }
