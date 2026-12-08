@@ -7,6 +7,11 @@ MySQL, and Angular remain separate services.
 
 ## Kubernetes deployment
 
+Flyway migration V5 makes chunk `page` metadata optional for DOCX sections while
+preserving all required document and scope fields. PDF chunks still include page
+numbers. Deploy a new AI image to run this migration automatically; restarting an
+older image does not include the fix. Existing documents and vectors are preserved.
+
 See [AI Kubernetes deployment](../platform/kubernetes/ai/README.md) for the
 PostgreSQL/pgvector and Ollama StatefulSets, persistent documents/models/data,
 Secret preparation, GHCR image workflow, probes, and smoke checks. The API is
