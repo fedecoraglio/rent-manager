@@ -9,7 +9,7 @@ const routeFor = (id) => `/app/rent-contracts/documents/${id}`;
 const apiFor = (id) => `/v1/rental-contracts/${id}/documents`;
 const pdfMime = 'application/pdf';
 const docxMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-const maxBytes = 20 * 1024 * 1024;
+const maxBytes = 60 * 1024 * 1024;
 const file = (name = 'agreement.docx', mimeType = docxMime, size = 8) => ({
   name,
   mimeType,
@@ -210,7 +210,7 @@ test('list error can be retried into an empty state; mobile layout fits viewport
   await screenshot(page, 'contract-documents-mobile');
 });
 
-test('requires a type and valid non-empty PDF/DOCX within 20 MiB', async (t) => {
+test('requires a type and valid non-empty PDF/DOCX within 60 MiB', async (t) => {
   const { page } = await fixture(t);
   await view(page);
   await isDisabled(uploadButton(page));

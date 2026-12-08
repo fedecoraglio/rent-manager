@@ -69,14 +69,14 @@ func (h *DocumentHandler) Upload(ctx *gin.Context) {
 	if !ok {
 		return
 	}
-	ctx.Request.Body = http.MaxBytesReader(ctx.Writer, ctx.Request.Body, 21*1024*1024)
+	ctx.Request.Body = http.MaxBytesReader(ctx.Writer, ctx.Request.Body, 61*1024*1024)
 	if err := ctx.Request.ParseMultipartForm(1024 * 1024); err != nil {
 		if ctx.Request.MultipartForm != nil {
 			defer ctx.Request.MultipartForm.RemoveAll()
 		}
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			handleError(ctx, domain.NewAppError(domain.ErrCodeDocumentTooLarge, "Multipart body exceeds 21 MiB"))
+			handleError(ctx, domain.NewAppError(domain.ErrCodeDocumentTooLarge, "Multipart body exceeds 61 MiB"))
 		} else {
 			validationError(ctx, fmt.Errorf("invalid multipart upload"))
 		}

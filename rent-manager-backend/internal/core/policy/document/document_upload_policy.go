@@ -14,7 +14,7 @@ func (policy *DocumentUploadPolicy) Execute(_ context.Context, upload *domain.Do
 		return domain.NewAppError(domain.ErrCodeInvalidData, "A nonempty document is required")
 	}
 	if upload.Size > domain.MaxDocumentBytes {
-		return domain.NewAppError(domain.ErrCodeDocumentTooLarge, "Documents must not exceed 20 MiB")
+		return domain.NewAppError(domain.ErrCodeDocumentTooLarge, "Documents must not exceed 60 MiB")
 	}
 	if upload.Size <= 0 || upload.Content == nil {
 		return domain.NewAppError(domain.ErrCodeInvalidData, "A nonempty document is required")

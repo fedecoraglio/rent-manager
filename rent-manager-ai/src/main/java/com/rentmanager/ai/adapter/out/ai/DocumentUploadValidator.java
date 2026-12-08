@@ -13,7 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Component
 public final class DocumentUploadValidator {
-  public static final int MAX_BYTES = 20 * 1024 * 1024;
+  public static final int MAX_BYTES = 60 * 1024 * 1024;
 
   public ValidatedUpload validate(final MultipartFile file) {
     if (file.isEmpty()) {
@@ -21,7 +21,7 @@ public final class DocumentUploadValidator {
     }
     if (file.getSize() > MAX_BYTES) {
       throw new DocumentException(
-          HttpStatus.CONTENT_TOO_LARGE, "Documents must not exceed 20 MiB.");
+          HttpStatus.CONTENT_TOO_LARGE, "Documents must not exceed 60 MiB.");
     }
     final String suppliedName = file.getOriginalFilename();
     final String normalizedName = suppliedName == null ? "" : suppliedName.replace('\\', '/');
@@ -47,7 +47,7 @@ public final class DocumentUploadValidator {
       final byte[] content = input.readNBytes(MAX_BYTES + 1);
       if (content.length > MAX_BYTES) {
         throw new DocumentException(
-            HttpStatus.CONTENT_TOO_LARGE, "Documents must not exceed 20 MiB.");
+            HttpStatus.CONTENT_TOO_LARGE, "Documents must not exceed 60 MiB.");
       }
       if (format == DocumentFormat.DOCX) {
         return new ValidatedUpload(filename, format, content);

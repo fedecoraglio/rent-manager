@@ -7,6 +7,11 @@ MySQL, and Angular remain separate services.
 
 ## Kubernetes deployment
 
+Documents may be up to 60 MiB (62,914,560 bytes). Multipart requests allow 61 MiB
+to include form fields and headers. Flyway V6 updates the database size constraint
+without changing existing records. Deploy AI, backend, and frontend images and
+sync the Ingress configuration together when increasing this limit.
+
 Flyway migration V5 makes chunk `page` metadata optional for DOCX sections while
 preserving all required document and scope fields. PDF chunks still include page
 numbers. Deploy a new AI image to run this migration automatically; restarting an
@@ -158,7 +163,7 @@ download and deletion, is scoped by both references. This is data scoping, not u
 Types: `RENT_CONTRACT`, `GUARANTEE`, `ANNEX`, `INVENTORY`, `HANDOVER`, `OTHER`.
 Uploads accept PDF (`.pdf`, `application/pdf`) and Word DOCX (`.docx`,
 `application/vnd.openxmlformats-officedocument.wordprocessingml.document`). PDFs must have at least one page.
-Both formats require valid, unencrypted files with readable text and a maximum size of 20 MiB.
+Both formats require valid, unencrypted files with readable text and a maximum size of 60 MiB.
 DOCX indexing reads paragraphs and tables in order, splits on Word headings and uppercase clause
 labels, then applies the same token splitter used for PDF. DOCX source metadata uses section
 headings when available. PDF source metadata uses page numbers.

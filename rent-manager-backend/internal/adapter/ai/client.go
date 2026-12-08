@@ -73,7 +73,7 @@ func (c *Client) request(ctx context.Context, method, endpoint, contentType stri
 	case 409:
 		code, message = domain.ErrCodeConflictingData, "Conflicting document operation"
 	case 413:
-		code, message = domain.ErrCodeDocumentTooLarge, "Documents must not exceed 20 MiB"
+		code, message = domain.ErrCodeDocumentTooLarge, "Documents must not exceed 60 MiB"
 	case 415:
 		code, message = domain.ErrCodeDocumentUnsupported, "Only PDF and DOCX documents are supported"
 	case 422:
@@ -124,7 +124,7 @@ func (c *Client) Upload(ctx context.Context, scope domain.DocumentScope, upload 
 		return nil, unavailable(err)
 	}
 	if n > domain.MaxDocumentBytes {
-		return nil, domain.NewAppError(domain.ErrCodeDocumentTooLarge, "Documents must not exceed 20 MiB")
+		return nil, domain.NewAppError(domain.ErrCodeDocumentTooLarge, "Documents must not exceed 60 MiB")
 	}
 	if err = writer.WriteField("type", upload.Type); err != nil {
 		return nil, unavailable(err)

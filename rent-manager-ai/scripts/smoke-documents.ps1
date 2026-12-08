@@ -183,7 +183,7 @@ try {
     try { Assert-Status $response 400 } finally { $response.Dispose() }
     $response = Send-Pdf $basePath $pdfBytes 'OTHER' 'text/plain'
     try { Assert-Status $response 415 } finally { $response.Dispose() }
-    $response = Send-Pdf $basePath ([byte[]]::new(20 * 1024 * 1024 + 1))
+    $response = Send-Pdf $basePath ([byte[]]::new(60 * 1024 * 1024 + 1))
     try { Assert-Status $response 413 } finally { $response.Dispose() }
     $response = Send-Pdf $basePath (New-TestPdf -Blank)
     try { Assert-Status $response 422 } finally { $response.Dispose() }

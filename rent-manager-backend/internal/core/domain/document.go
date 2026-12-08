@@ -6,7 +6,7 @@ import (
 )
 
 const (
-	MaxDocumentBytes int64 = 20 * 1024 * 1024
+	MaxDocumentBytes int64 = 60 * 1024 * 1024
 	DocumentMimePDF        = "application/pdf"
 	DocumentMimeDOCX       = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 )

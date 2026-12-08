@@ -46,7 +46,7 @@ use-case orchestration. Multipart parsing, MIME headers and HTTP body limits rem
 in the HTTP adapter; PDF and DOCX parsing and text extraction remain in the AI service.
 
 The backend reconstructs multipart while preserving the original bytes. Maximum file size
-is 20 MiB, total multipart body 21 MiB. File headers are encoded safely; the AI
+is 60 MiB, total multipart body 61 MiB. File headers are encoded safely; the AI
 service still validates document contents, encryption, filename and readable text.
 Requests and downloads are bounded. Request cancellation propagates to AI; there
 are no automatic retries of uploads, deletes or chat. Do not assume cancellation
@@ -61,7 +61,7 @@ Cookie headers are never forwarded. Redirects are rejected.
 
 - `AI_BASE_URL`: local default `http://localhost:8081`; Kubernetes `http://ai:8081`.
 - `AI_TIMEOUT_SECONDS`: 450 by default, allowed range 1..3600.
-- nginx body limit: 21m; read/send timeouts: 480 seconds.
+- nginx body limit: 61m; read/send timeouts: 480 seconds.
 
 The backend starts even when AI is unavailable; existing Go features continue to
 work. Invalid URL/timeout configuration fails startup. Recreate backend pods after
