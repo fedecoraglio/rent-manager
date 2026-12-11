@@ -37,3 +37,15 @@ NODE_PATH="$tool_dir/node_modules" node --test tests/contract-chat.browser.test.
 Set `RM_CHAT_SCREENSHOTS` to capture the contract list and desktop/mobile chat.
 The screenshots and test questions use synthetic fixtures; these tests do not
 call the AI service or use a real contract.
+
+## Main navigation
+
+Use the same Chromium setup to verify the authenticated menu on desktop and
+mobile. With mocked API responses it checks space recovery, grouped links,
+active deep routes, focus, backdrop, logout, and breakpoint changes.
+
+```sh
+NODE_PATH="$tool_dir/node_modules" node --test tests/main-navigation.browser.test.cjs
+```
+
+Set `RM_NAV_SCREENSHOTS` to capture desktop and mobile layouts.

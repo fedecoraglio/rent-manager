@@ -22,12 +22,19 @@
     "cancel": "Cancel"
   },
   "menu": {
+    "navigation": "Main navigation",
+    "open": "Open menu",
+    "close": "Close menu",
+    "rentals": "Rentals",
+    "people": "People",
+    "administration": "Administration",
     "dashboard": "Dashboard",
     "users": "Users",
     "owners": "Owners",
     "tenants": "Tenants",
     "properties": "Properties",
     "contracts": "Rental Contracts",
+    "inflationIndexes": "Inflation Indexes",
     "logout": "Logout"
   },
   "errors": {
