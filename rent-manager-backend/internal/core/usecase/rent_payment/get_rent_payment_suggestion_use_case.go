@@ -76,6 +76,7 @@ func (uc *GetRentPaymentSuggestionUseCase) Execute(
 		BaseAmount:                    calculation.BaseAmount,
 		SuggestedAdjustmentPercentage: calculation.AdjustmentPercentage,
 		SuggestedAdjustmentAmount:     calculation.AdjustmentAmount,
+		AdjustmentDetail:              calculation.AdjustmentDetail,
 		SuggestedInterestAmount:       calculation.InterestAmount,
 		SuggestedTotalAmount:          calculation.TotalAmount,
 	}, nil

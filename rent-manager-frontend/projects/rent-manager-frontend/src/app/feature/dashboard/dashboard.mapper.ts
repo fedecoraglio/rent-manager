@@ -16,6 +16,7 @@ interface CollectionRow {
   amount: number;
   currency: string | null;
   estimated: boolean;
+  adjustmentWarning: 'pendingLabel' | 'provisionalLabel' | null;
 }
 
 interface CurrencyAmount {
@@ -69,6 +70,7 @@ export class DashboardMapper {
     const projected = new Map<string, number>();
     let receivedCount = 0;
     let projectedCount = 0;
+    let projectedWithAdjustmentWarning = 0;
     let receivedWithoutAmount = 0;
     let projectedWithoutAmount = 0;
     let missingSchedules = 0;
@@ -103,6 +105,13 @@ export class DashboardMapper {
           !saved && item.suggested_total_amount > 0
             ? item.suggested_total_amount
             : item.total_amount;
+        const adjustmentWarning = saved
+          ? null
+          : item.adjustment_detail?.status === 'missing_indexes'
+            ? 'pendingLabel'
+            : item.adjustment_detail?.used_fallback
+              ? 'provisionalLabel'
+              : null;
         rows.push({
           contractId: property.summary.rental_contract_id,
           paymentId: item.rent_payment_id,
@@ -114,10 +123,12 @@ export class DashboardMapper {
           currency,
           amount,
           estimated: !saved,
+          adjustmentWarning,
         });
 
         if (daysUntil >= 0 && daysUntil < 30) {
           projectedCount++;
+          if (adjustmentWarning) projectedWithAdjustmentWarning++;
           if (!addAmount(projected, currency, amount)) projectedWithoutAmount++;
         }
       }
@@ -138,6 +149,7 @@ export class DashboardMapper {
       receivedWithoutAmount,
       received: currencyAmounts(received),
       projectedCount,
+      projectedWithAdjustmentWarning,
       projectedWithoutAmount,
       projected: currencyAmounts(projected),
     };

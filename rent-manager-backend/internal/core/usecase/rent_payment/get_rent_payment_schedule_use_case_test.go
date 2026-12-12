@@ -9,14 +9,15 @@ import (
 	"rent-manager-backend/internal/core/domain"
 )
 
-type failingAdjustmentCalculator struct {
-	err error
+type scheduleAdjustmentCalculator struct {
+	calculation *domain.RentPaymentCalculation
+	err         error
 }
 
-func (c failingAdjustmentCalculator) Calculate(
+func (c scheduleAdjustmentCalculator) Calculate(
 	context.Context, *domain.RentalContract, time.Time, time.Time,
 ) (*domain.RentPaymentCalculation, error) {
-	return nil, c.err
+	return c.calculation, c.err
 }
 
 func TestBuildPaymentScheduleWithoutUpcomingAdjustment(t *testing.T) {
@@ -48,7 +49,7 @@ func TestBuildPaymentScheduleWithoutUpcomingAdjustment(t *testing.T) {
 
 func TestBuildPaymentSchedulePropagatesAdjustmentError(t *testing.T) {
 	expected := errors.New("calculator unavailable")
-	uc := NewGetRentPaymentScheduleUseCase(nil, nil, failingAdjustmentCalculator{err: expected})
+	uc := NewGetRentPaymentScheduleUseCase(nil, nil, scheduleAdjustmentCalculator{err: expected})
 	nextMonth := firstDayOfMonth(time.Now().UTC()).AddDate(0, 1, 0)
 	contract := &domain.RentalContract{
 		ID: 42, MonthlyAmount: 1250, TotalPayments: 2,
@@ -57,5 +58,36 @@ func TestBuildPaymentSchedulePropagatesAdjustmentError(t *testing.T) {
 	}
 	if _, err := uc.buildPaymentSchedule(context.Background(), contract, nil); !errors.Is(err, expected) {
 		t.Fatalf("got %v; want %v", err, expected)
+	}
+}
+
+func TestBuildPaymentScheduleKeepsSuggestedAndAppliedAdjustmentsSeparate(t *testing.T) {
+	nextMonth := firstDayOfMonth(time.Now().UTC()).AddDate(0, 1, 0)
+	start := nextMonth.AddDate(0, -1, 0)
+	uc := NewGetRentPaymentScheduleUseCase(nil, nil, scheduleAdjustmentCalculator{
+		calculation: &domain.RentPaymentCalculation{
+			AdjustmentPercentage: 2.5, InterestAmount: 10, TotalAmount: 1260,
+			AdjustmentDetail: domain.AdjustmentDetail{Status: domain.AdjustmentStatusCalculated, UsedFallback: true},
+		},
+	})
+	contract := &domain.RentalContract{
+		ID: 42, MonthlyAmount: 1250, TotalPayments: 2,
+		StartDate: start, EndDate: nextMonth.AddDate(0, 1, 0),
+		AdjustmentFrequencyMonths: 1,
+	}
+	items, err := uc.buildPaymentSchedule(context.Background(), contract, map[string]domain.RentPayment{
+		periodKey(start): {ID: 8, Period: start, AppliedAdjustmentPercentage: 2, AppliedInterestAmount: 8},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, next := items[0], items[1]
+	if saved.AppliedAdjustmentPercentage != 2 || saved.AppliedInterestAmount != 8 || saved.AdjustmentDetail != nil {
+		t.Fatalf("unexpected stored payment: %+v", saved)
+	}
+	if next.SuggestedAdjustmentPercentage != 2.5 || next.SuggestedInterestAmount != 10 ||
+		next.AppliedAdjustmentPercentage != 0 || next.AppliedInterestAmount != 0 ||
+		next.AdjustmentDetail == nil || !next.AdjustmentDetail.UsedFallback {
+		t.Fatalf("unexpected suggestion: %+v", next)
 	}
 }

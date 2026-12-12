@@ -12,6 +12,7 @@ type RentPaymentScheduleItem struct {
 	BaseAmount float64
 
 	SuggestedAdjustmentPercentage float64
+	AdjustmentDetail              *AdjustmentDetail
 	SuggestedInterestAmount       float64
 	SuggestedTotalAmount          float64
 

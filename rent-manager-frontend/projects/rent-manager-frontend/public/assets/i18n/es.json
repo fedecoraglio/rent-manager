@@ -564,6 +564,21 @@
     }
   },
   "rentPayments": {
+    "adjustment": {
+      "details": "Ver cálculo del IPC",
+      "result": "IPC acumulado sugerido",
+      "compounded": "Los índices se componen mes a mes, no se suman.",
+      "expected": "Meses esperados",
+      "missingPeriods": "Meses faltantes",
+      "used": "Índices utilizados",
+      "notApplicable": "Esta cuota no tiene ajuste por IPC.",
+      "missing": "No se pudo calcular el IPC: faltan índices. El importe sugerido no incluye ajuste por IPC.",
+      "fallback": "El IPC es provisional: faltan meses del período esperado y se usaron los últimos índices disponibles.",
+      "noIndexesUsed": "No se usaron índices para calcular un porcentaje.",
+      "pendingLabel": "IPC pendiente",
+      "provisionalLabel": "IPC provisional",
+      "projectionWarning": "Cuotas con IPC pendiente o provisional: {{count}}."
+    },
     "create": {
       "title": "Registrar pago"
     },

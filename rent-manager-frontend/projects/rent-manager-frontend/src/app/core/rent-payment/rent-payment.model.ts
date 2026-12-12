@@ -17,6 +17,14 @@ export interface RentPayment {
   updated_at: string;
 }
 
+export interface RentAdjustmentDetail {
+  status: 'calculated' | 'missing_indexes' | 'not_applicable';
+  expected_periods: string[];
+  missing_periods: string[];
+  used_indexes: { period: string; percentage: number }[];
+  used_fallback: boolean;
+}
+
 export interface RentPaymentScheduleItem {
   rental_contract_id: number;
   rent_payment_id: number;
@@ -24,8 +32,7 @@ export interface RentPaymentScheduleItem {
   due_date: string;
   base_amount: number;
   suggested_adjustment_percentage: number;
-  suggested_adjustment_status: string;
-  suggested_adjustment_message: string;
+  adjustment_detail?: RentAdjustmentDetail;
   suggested_interest_amount: number;
   suggested_total_amount: number;
   applied_adjustment_percentage: number;
@@ -45,8 +52,7 @@ export interface RentPaymentSuggestion {
   base_amount: number;
   suggested_adjustment_percentage: number;
   suggested_adjustment_amount: number;
-  suggested_adjustment_status: string;
-  suggested_adjustment_message: string;
+  adjustment_detail?: RentAdjustmentDetail;
   suggested_interest_amount: number;
   suggested_total_amount: number;
 }

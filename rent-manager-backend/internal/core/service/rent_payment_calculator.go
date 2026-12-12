@@ -42,9 +42,7 @@ func (calculator *RentPaymentCalculator) Calculate(
 	baseAmount := rentalContract.MonthlyAmount
 
 	adjustmentSuggestion := &domain.AdjustmentSuggestion{
-		Percentage: 0,
-		Status:     domain.AdjustmentStatusNotApplicable,
-		Message:    "",
+		Detail: domain.AdjustmentDetail{Status: domain.AdjustmentStatusNotApplicable},
 	}
 	if calculator.inflationAdjustmentCalculator != nil {
 		calculatedSuggestion, err := calculator.inflationAdjustmentCalculator.
@@ -73,8 +71,7 @@ func (calculator *RentPaymentCalculator) Calculate(
 		BaseAmount:           baseAmount,
 		AdjustmentPercentage: adjustmentPercentage,
 		AdjustmentAmount:     adjustmentAmount,
-		AdjustmentStatus:     adjustmentSuggestion.Status,
-		AdjustmentMessage:    adjustmentSuggestion.Message,
+		AdjustmentDetail:     adjustmentSuggestion.Detail,
 		InterestAmount:       interestAmount,
 		TotalAmount:          totalAmount,
 	}, nil

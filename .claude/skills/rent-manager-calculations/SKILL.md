@@ -17,7 +17,7 @@ Apply only with a non-null contract, frequency > 0, type `ipc_argentina`, a peri
 
 Look up N indexes from period minus frequency through the preceding month. If the count differs from N, fetch the latest N indexes before the period. If still insufficient, return 0 with missing_indexes status; non-applicable cases use not_applicable. The check is count-based; do not assume continuity checks or official publication validation. Indexes are entered manually/via API without querying INDEC.
 
-`percentage = (product(1 + index/100) - 1) * 100`, rounded to two decimals. `adjustment = Round(base * percentage) / 100`. Status/message exist in the internal calculation; the payment-suggestions DTO does not expose them. Do not claim the UI receives missing-index details.
+`percentage = (product(1 + index/100) - 1) * 100`, rounded to two decimals. `adjustment = Round(base * percentage) / 100`. Payment suggestions expose `adjustment_detail`: status, expected and missing months, actual indexes used (period and percentage), and whether the latest-index fallback was used. Month values use `YYYY-MM`. Missing indexes leave the used list empty. This is a live explanation of a suggestion, not a stored snapshot; do not reconstruct historical details from current index values.
 
 ## Late interest and total
 

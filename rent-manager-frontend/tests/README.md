@@ -68,3 +68,12 @@ payment schedules. The collected indicator uses recorded, paid installments
 dated in the current local month through today. The 30-day projection includes
 unpaid installments due from today through day 29; it excludes overdue
 installments. Amounts without a currency are not assigned a default currency.
+
+## CPI calculation details
+
+```sh
+NODE_PATH="$tool_dir/node_modules" node --test tests/ipc-adjustment.browser.test.cjs
+```
+
+The browser tests mock Go responses for exact/fallback/missing index windows
+and non-adjustment periods. Set `RM_IPC_SCREENSHOTS` for a mobile capture.
