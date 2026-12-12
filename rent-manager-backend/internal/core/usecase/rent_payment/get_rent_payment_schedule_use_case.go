@@ -80,21 +80,24 @@ func (uc *GetRentPaymentScheduleUseCase) buildPaymentSchedule(
 			item.PaymentDate = rentPayment.PaymentDate
 			item.IsPaid = rentPayment.IsPaid
 		} else {
-			if *nextAdjustmentPeriod == currentPeriod {
-				calculation, _ := uc.rentPaymentCalculator.Calculate(
+			if nextAdjustmentPeriod != nil && nextAdjustmentPeriod.Equal(currentPeriod) {
+				calculation, err := uc.rentPaymentCalculator.Calculate(
 					ctx,
 					rentalContract,
 					currentPeriod,
 					time.Now().UTC(),
 				)
+				if err != nil {
+					return nil, err
+				}
 				item.AppliedAdjustmentPercentage = calculation.AdjustmentPercentage
 				item.AppliedInterestAmount = calculation.InterestAmount
 				item.SuggestedTotalAmount = calculation.TotalAmount
 			}
 			previousPeriod := currentPeriod.AddDate(0, -1, 0)
-			previousRent, _ := uc.rentPaymentRepository.GetRentPaymentByContractIDAndPeriod(ctx, rentalContract.ID, previousPeriod)
+			// All persisted installments for this contract are already indexed above.
 			monthlyAmount := rentalContract.MonthlyAmount
-			if previousRent != nil {
+			if previousRent, exists := paymentsByPeriod[periodKey(previousPeriod)]; exists {
 				monthlyAmount = previousRent.TotalAmount
 			}
 			item.DueDate = CalculateDueDate(currentPeriod, rentalContract.DueDay)

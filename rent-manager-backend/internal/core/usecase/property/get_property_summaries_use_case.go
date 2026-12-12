@@ -43,11 +43,16 @@ func (uc *ListPropertiesSummariesUseCase) Execute(
 
 		item := domain.PropertySummary{
 			PropertyID:            contract.PropertyID,
+			Currency:              contract.Currency,
 			RentalContractSummary: summary,
 		}
 
 		if contract.Property != nil {
 			item.PropertyTitle = contract.Property.Title
+		}
+
+		if contract.Tenant != nil {
+			item.TenantName = contract.Tenant.Name
 		}
 
 		items = append(items, item)

@@ -73,7 +73,52 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "subtitle": "Active rental contracts overview"
+    "eyebrow": "Rent management",
+    "subtitle": "Prioritize collections for your active rental contracts.",
+    "refresh": "Refresh",
+    "loading": "Loading payment schedules…",
+    "error": "Could not load the dashboard. Use Refresh to try again.",
+    "noContracts": "No active contracts",
+    "viewContracts": "View contracts",
+    "partial": "Incomplete data: {{count}} contract schedule(s) could not be loaded. Indicators only include available schedules.",
+    "indicators": "Collections indicators",
+    "collections": "Collections inbox",
+    "collectionsHint": "Outstanding installments, ordered by due date. Estimated amounts may change.",
+    "filterLabel": "Filter installments",
+    "filters": {
+      "actionable": "Needs attention",
+      "overdue": "Overdue",
+      "dueSoon": "Next 7 days",
+      "upcoming": "Later"
+    },
+    "status": {
+      "overdue": "Overdue",
+      "dueSoon": "Due soon",
+      "upcoming": "Future"
+    },
+    "kpi": {
+      "overdue": "Overdue installments",
+      "overdueHint": "Not marked as paid",
+      "dueSoon": "Due in 7 days",
+      "dueSoonHint": "Starting today, excluding overdue installments",
+      "received": "Collected this month",
+      "receivedHint": "Recorded payments: {{count}}, by payment date",
+      "projected": "30-day projection",
+      "projectedHint": "Upcoming installments: {{count}}. Not collected yet.",
+      "noAmounts": "No amount available",
+      "incomplete": "Without a confirmed amount or currency: {{count}}"
+    },
+    "contractNumber": "Contract #{{id}}",
+    "period": "Installment {{period}}",
+    "estimate": "Estimated amount",
+    "recorded": "Recorded amount",
+    "register": "Record payment",
+    "editPayment": "Edit payment",
+    "noRows": "No installments match this filter.",
+    "noKnownRows": "No installments match this filter in the available schedules.",
+    "showMore": "Show more installments",
+    "portfolio": "Active contracts",
+    "portfolioCount": "Active contracts: {{count}}"
   },
   "login": {
     "title": "Login",

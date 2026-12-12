@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
@@ -23,10 +23,17 @@ export class PropertyReadApiService {
       .pipe(map((response) => response.data));
   }
 
-  listSummaries$(page: number, limit: number): Observable<ApiResponse<PropertySummary[]>> {
+  listSummaries$(
+    page: number,
+    limit: number,
+    context?: HttpContext,
+  ): Observable<ApiResponse<PropertySummary[]>> {
     const params = new HttpParams().set('page', page).set('limit', limit);
 
-    return this.http.get<ApiResponse<PropertySummary[]>>(`${this.baseUrl}/summaries`, { params });
+    return this.http.get<ApiResponse<PropertySummary[]>>(`${this.baseUrl}/summaries`, {
+      params,
+      context,
+    });
   }
 
   search$(value: string, page: number, limit: number): Observable<Property[]> {

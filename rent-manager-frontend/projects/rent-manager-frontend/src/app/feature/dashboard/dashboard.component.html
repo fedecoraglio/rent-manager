@@ -1,23 +1,262 @@
-<section class="space-y-6">
-  <div>
-    <h1 class="text-3xl font-extrabold tracking-tight text-slate-950">
-      {{ 'dashboard.title' | translate }}
-    </h1>
-
-    <p class="mt-2 text-slate-500">
-      {{ 'dashboard.subtitle' | translate }}
-    </p>
-  </div>
-
-  @if (isLoading()) {
-    <div class="text-center">Loading...</div>
-  }
-
-  @if (!isLoading()) {
-    <div class="grid gap-6 md:grid-cols-1 xl:grid-cols-2">
-      @for (property of properties(); track property.title) {
-        <rm-property-summary-card [propertySummary]="property" />
-      }
+<div class="mx-auto max-w-[90rem] space-y-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.18em] text-teal-700">
+        {{ 'dashboard.eyebrow' | translate }}
+      </p>
+      <h1 class="mt-1 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+        {{ 'dashboard.title' | translate }}
+      </h1>
+      <p class="mt-2 text-sm text-slate-600">{{ 'dashboard.subtitle' | translate }}</p>
     </div>
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="state().status === 'loading'"
+      (click)="refresh()"
+    >
+      <mat-icon>refresh</mat-icon>{{ 'dashboard.refresh' | translate }}
+    </button>
+  </header>
+
+  @if (state().status === 'loading') {
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white" role="status">
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'dashboard.loading' | translate" />
+      <p class="p-5 text-sm text-slate-600">{{ 'dashboard.loading' | translate }}</p>
+    </div>
+  } @else if (state().status === 'error') {
+    <p class="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-900" role="alert">
+      {{ 'dashboard.error' | translate }}
+    </p>
+  } @else if (overview(); as data) {
+    @if (data.properties.length === 0) {
+      <div class="rounded-2xl border border-slate-200 bg-white px-5 py-10 text-center">
+        <mat-icon class="text-slate-500">home_work</mat-icon>
+        <h2 class="mt-2 text-lg font-bold">{{ 'dashboard.noContracts' | translate }}</h2>
+        <a mat-button routerLink="/app/rent-contracts">{{
+          'dashboard.viewContracts' | translate
+        }}</a>
+      </div>
+    } @else {
+      @if (data.missingSchedules) {
+        <p
+          class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"
+          role="alert"
+        >
+          {{ 'dashboard.partial' | translate: { count: data.missingSchedules } }}
+        </p>
+      }
+
+      @if (data.missingSchedules < data.properties.length) {
+        <section
+          class="grid grid-cols-2 gap-3 xl:grid-cols-4"
+          [attr.aria-label]="'dashboard.indicators' | translate"
+        >
+          <div class="rounded-2xl border border-slate-200 bg-white p-4">
+            <h2 class="flex items-center gap-2 text-sm font-bold text-red-800">
+              <mat-icon>error_outline</mat-icon>{{ 'dashboard.kpi.overdue' | translate }}
+            </h2>
+            <p class="mt-2 text-3xl font-extrabold tabular-nums">{{ data.overdue }}</p>
+            <p class="text-xs text-slate-600">{{ 'dashboard.kpi.overdueHint' | translate }}</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4">
+            <h2 class="flex items-center gap-2 text-sm font-bold text-amber-800">
+              <mat-icon>event</mat-icon>{{ 'dashboard.kpi.dueSoon' | translate }}
+            </h2>
+            <p class="mt-2 text-3xl font-extrabold tabular-nums">{{ data.dueSoon }}</p>
+            <p class="text-xs text-slate-600">{{ 'dashboard.kpi.dueSoonHint' | translate }}</p>
+          </div>
+          <div
+            class="rounded-2xl border border-teal-200 bg-teal-50/70 p-4"
+            data-testid="received-kpi"
+          >
+            <h2 class="flex items-center gap-2 text-sm font-bold text-teal-900">
+              <mat-icon>check_circle_outline</mat-icon>{{ 'dashboard.kpi.received' | translate }}
+            </h2>
+            @for (total of data.received; track total.currency) {
+              <p class="mt-2 break-words text-lg font-extrabold tabular-nums sm:text-2xl">
+                {{ total.amount | currency: total.currency : total.currency + ' ' }}
+              </p>
+            } @empty {
+              <p class="mt-2 text-sm font-semibold">{{ 'dashboard.kpi.noAmounts' | translate }}</p>
+            }
+            <p class="mt-1 text-xs text-teal-900">
+              {{ 'dashboard.kpi.receivedHint' | translate: { count: data.receivedCount } }}
+            </p>
+            @if (data.receivedWithoutAmount) {
+              <p class="mt-2 text-xs text-slate-700">
+                {{ 'dashboard.kpi.incomplete' | translate: { count: data.receivedWithoutAmount } }}
+              </p>
+            }
+          </div>
+          <div
+            class="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4"
+            data-testid="projected-kpi"
+          >
+            <h2 class="flex items-center gap-2 text-sm font-bold text-indigo-900">
+              <mat-icon>timeline</mat-icon>{{ 'dashboard.kpi.projected' | translate }}
+            </h2>
+            @for (total of data.projected; track total.currency) {
+              <p class="mt-2 break-words text-lg font-extrabold tabular-nums sm:text-2xl">
+                {{ total.amount | currency: total.currency : total.currency + ' ' }}
+              </p>
+            } @empty {
+              <p class="mt-2 text-sm font-semibold">{{ 'dashboard.kpi.noAmounts' | translate }}</p>
+            }
+            <p class="mt-1 text-xs text-indigo-900">
+              {{ 'dashboard.kpi.projectedHint' | translate: { count: data.projectedCount } }}
+            </p>
+            @if (data.projectedWithoutAmount) {
+              <p class="mt-2 text-xs text-slate-700">
+                {{ 'dashboard.kpi.incomplete' | translate: { count: data.projectedWithoutAmount } }}
+              </p>
+            }
+          </div>
+        </section>
+
+        <section
+          class="rounded-2xl border border-slate-200 bg-white shadow-sm"
+          aria-labelledby="collections-heading"
+        >
+          <div class="border-b border-slate-200 p-4 sm:p-5">
+            <h2 id="collections-heading" class="text-xl font-extrabold">
+              {{ 'dashboard.collections' | translate }}
+            </h2>
+            <p class="mt-1 text-sm text-slate-600">{{ 'dashboard.collectionsHint' | translate }}</p>
+            <div
+              class="mt-4 flex flex-wrap gap-2"
+              role="group"
+              [attr.aria-label]="'dashboard.filterLabel' | translate"
+            >
+              @for (option of filters; track option) {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [attr.aria-pressed]="filter() === option"
+                  class="[&[aria-pressed=true]]:!border-slate-900 [&[aria-pressed=true]]:!bg-slate-900 [&[aria-pressed=true]]:!text-white"
+                  (click)="select(option)"
+                >
+                  {{ 'dashboard.filters.' + option | translate }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <ul class="divide-y divide-slate-100">
+            @for (
+              row of filteredRows().slice(0, rowLimit());
+              track row.contractId + ':' + row.period
+            ) {
+              <li
+                class="grid gap-3 px-4 py-4 sm:px-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_11.75rem] xl:items-center"
+              >
+                <div class="min-w-0">
+                  <a
+                    class="break-words font-bold text-slate-950 hover:underline"
+                    [routerLink]="['/app/rent-contracts/view', row.contractId]"
+                  >
+                    {{
+                      row.property ||
+                        ('dashboard.contractNumber' | translate: { id: row.contractId })
+                    }}
+                  </a>
+                  @if (row.tenant) {
+                    <p class="break-words text-sm text-slate-600">{{ row.tenant }}</p>
+                  }
+                </div>
+
+                <div>
+                  <span
+                    class="inline-flex rounded-full px-2.5 py-1 text-xs font-bold"
+                    [class]="
+                      row.status === 'overdue'
+                        ? 'bg-red-100 text-red-900'
+                        : row.status === 'dueSoon'
+                          ? 'bg-amber-100 text-amber-950'
+                          : 'bg-slate-100 text-slate-800'
+                    "
+                  >
+                    {{ 'dashboard.status.' + row.status | translate }}
+                  </span>
+                  <p class="mt-1 text-sm text-slate-600">
+                    <time [attr.datetime]="row.dueDate">{{
+                      row.dueDate | date: 'dd/MM/yyyy'
+                    }}</time>
+                    · {{ 'dashboard.period' | translate: { period: row.period } }}
+                  </p>
+                </div>
+
+                <div>
+                  <p class="break-words font-bold tabular-nums">
+                    {{
+                      row.currency && row.amount > 0
+                        ? (row.amount | currency: row.currency : row.currency + ' ')
+                        : ('dashboard.kpi.noAmounts' | translate)
+                    }}
+                  </p>
+                  <p class="text-xs text-slate-600">
+                    {{ (row.estimated ? 'dashboard.estimate' : 'dashboard.recorded') | translate }}
+                  </p>
+                </div>
+
+                <div class="xl:text-right">
+                  @if (row.paymentId > 0) {
+                    <a
+                      mat-stroked-button
+                      [routerLink]="['/app/rent-payments/edit', row.paymentId]"
+                      [queryParams]="{ from: 'dashboard' }"
+                      class="whitespace-nowrap"
+                    >
+                      <mat-icon>edit</mat-icon>{{ 'dashboard.editPayment' | translate }}
+                    </a>
+                  } @else {
+                    <a
+                      mat-stroked-button
+                      routerLink="/app/rent-payments/create"
+                      class="whitespace-nowrap"
+                      [queryParams]="{
+                        rentalContractId: row.contractId,
+                        period: row.period,
+                        from: 'dashboard',
+                      }"
+                    >
+                      <mat-icon>add</mat-icon>{{ 'dashboard.register' | translate }}
+                    </a>
+                  }
+                </div>
+              </li>
+            } @empty {
+              <li class="px-5 py-8 text-center text-sm text-slate-600" role="status">
+                {{
+                  (data.missingSchedules ? 'dashboard.noKnownRows' : 'dashboard.noRows') | translate
+                }}
+              </li>
+            }
+          </ul>
+
+          @if (filteredRows().length > rowLimit()) {
+            <div class="border-t border-slate-200 p-3 text-center">
+              <button mat-button type="button" (click)="showMore()">
+                {{ 'dashboard.showMore' | translate }}
+              </button>
+            </div>
+          }
+        </section>
+      }
+
+      <section aria-labelledby="portfolio-heading">
+        <h2 id="portfolio-heading" class="text-xl font-extrabold">
+          {{ 'dashboard.portfolio' | translate }}
+        </h2>
+        <p class="mb-4 mt-1 text-sm text-slate-600">
+          {{ 'dashboard.portfolioCount' | translate: { count: data.properties.length } }}
+        </p>
+        <div class="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          @for (property of data.properties; track property.rentalContractId) {
+            <rm-property-summary-card [propertySummary]="property" />
+          }
+        </div>
+      </section>
+    }
   }
-</section>
+</div>
