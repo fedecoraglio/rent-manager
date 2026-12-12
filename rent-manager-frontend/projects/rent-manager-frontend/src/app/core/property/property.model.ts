@@ -23,5 +23,7 @@ export interface Property {
 export interface PropertySummary {
   id: number;
   title: string;
+  tenant_name?: string;
+  currency?: string;
   summary: RentalContractSummary;
 }

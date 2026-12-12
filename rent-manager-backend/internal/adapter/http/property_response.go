@@ -29,6 +29,8 @@ type propertyResponse struct {
 type propertySummaryResponse struct {
 	PropertyID            int64                         `json:"id"`
 	PropertyTitle         string                        `json:"title"`
+	TenantName            string                        `json:"tenant_name"`
+	Currency              string                        `json:"currency"`
 	RentalContractSummary rentalContractSummaryResponse `json:"summary"`
 }
 
@@ -58,6 +60,8 @@ func newPropertySummaryResponse(property *domain.PropertySummary) propertySummar
 	return propertySummaryResponse{
 		PropertyID:            property.PropertyID,
 		PropertyTitle:         property.PropertyTitle,
+		TenantName:            property.TenantName,
+		Currency:              property.Currency,
 		RentalContractSummary: newRentalContractSummaryResponse(property.RentalContractSummary),
 	}
 }

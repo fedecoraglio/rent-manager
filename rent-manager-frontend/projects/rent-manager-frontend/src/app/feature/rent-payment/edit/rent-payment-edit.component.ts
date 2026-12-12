@@ -46,12 +46,31 @@ export class RentPaymentEditComponent implements OnInit {
       return;
     }
 
-    this.rentPaymentWriteService.update$(this.rentPaymentId, this.rentPaymentForm.value).subscribe({
-      next: () => this.cancel(),
-    });
+    const value = this.rentPaymentForm.value;
+    const original = this.rentPaymentSignal();
+    if (!original || original.id !== this.rentPaymentId) return;
+    this.rentPaymentWriteService
+      .update$(this.rentPaymentId, {
+        ...value,
+        paid_amount: original.is_paid
+          ? original.paid_amount
+          : value.is_paid
+            ? value.total_amount
+            : original.paid_amount,
+      })
+      .subscribe({
+        next: () => this.cancel(),
+      });
   }
 
   cancel(): void {
-    void this.router.navigate(['/app/rental-contracts']);
+    const contractId = this.rentPaymentSignal()?.rental_contract_id;
+    const returnRoute =
+      this.route.snapshot.queryParamMap.get('from') === 'dashboard'
+        ? ['/app/dashboard']
+        : contractId
+          ? ['/app/rent-contracts/view', contractId]
+          : ['/app/rent-contracts'];
+    void this.router.navigate(returnRoute);
   }
 }

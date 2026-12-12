@@ -73,7 +73,52 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "subtitle": "Resumen de contratos activos"
+    "eyebrow": "Gestión de alquileres",
+    "subtitle": "Priorizá los cobros pendientes de tus contratos activos.",
+    "refresh": "Actualizar",
+    "loading": "Cargando los cronogramas de pagos…",
+    "error": "No se pudo cargar el dashboard. Usá Actualizar para reintentar.",
+    "noContracts": "No hay contratos activos",
+    "viewContracts": "Ver contratos",
+    "partial": "Datos incompletos: no se pudo cargar el cronograma de {{count}} contrato(s). Los indicadores solo incluyen los cronogramas disponibles.",
+    "indicators": "Indicadores de cobranza",
+    "collections": "Bandeja de cobranzas",
+    "collectionsHint": "Cuotas pendientes, ordenadas por vencimiento. Los importes estimados pueden cambiar.",
+    "filterLabel": "Filtrar cuotas",
+    "filters": {
+      "actionable": "Para gestionar",
+      "overdue": "Vencidas",
+      "dueSoon": "Próximos 7 días",
+      "upcoming": "Más adelante"
+    },
+    "status": {
+      "overdue": "Vencida",
+      "dueSoon": "Vence pronto",
+      "upcoming": "Futura"
+    },
+    "kpi": {
+      "overdue": "Cuotas vencidas",
+      "overdueHint": "Sin marcar como pagadas",
+      "dueSoon": "Vencen en 7 días",
+      "dueSoonHint": "Desde hoy, sin contar las vencidas",
+      "received": "Cobrado este mes",
+      "receivedHint": "Pagos registrados: {{count}}, por fecha de pago",
+      "projected": "Proyectado a 30 días",
+      "projectedHint": "Cuotas por vencer: {{count}}. No es dinero cobrado.",
+      "noAmounts": "Sin importe disponible",
+      "incomplete": "Sin importe confirmado o moneda: {{count}}"
+    },
+    "contractNumber": "Contrato #{{id}}",
+    "period": "Cuota {{period}}",
+    "estimate": "Importe estimado",
+    "recorded": "Importe registrado",
+    "register": "Registrar pago",
+    "editPayment": "Editar pago",
+    "noRows": "No hay cuotas en este filtro.",
+    "noKnownRows": "No hay cuotas en este filtro entre los cronogramas disponibles.",
+    "showMore": "Ver más cuotas",
+    "portfolio": "Contratos activos",
+    "portfolioCount": "Contratos activos: {{count}}"
   },
   "login": {
     "title": "Ingresar",

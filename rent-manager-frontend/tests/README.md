@@ -49,3 +49,22 @@ NODE_PATH="$tool_dir/node_modules" node --test tests/main-navigation.browser.tes
 ```
 
 Set `RM_NAV_SCREENSHOTS` to capture desktop and mobile layouts.
+
+## Dashboard collections
+
+Use the same Chromium setup to test collections against synthetic API payloads.
+
+```sh
+NODE_PATH="$tool_dir/node_modules" node --test tests/dashboard-collections.browser.test.cjs
+```
+
+Set `RM_DASH_SCREENSHOTS` for desktop and mobile captures. The tests cover
+currency separation, payment dates, projected installments, date boundaries,
+navigation, pagination, missing currency, unavailable schedules, and retries.
+
+The dashboard covers active contracts. It reads the paginated property
+summaries for the contract identity and currency, then reuses the contract
+payment schedules. The collected indicator uses recorded, paid installments
+dated in the current local month through today. The 30-day projection includes
+unpaid installments due from today through day 29; it excludes overdue
+installments. Amounts without a currency are not assigned a default currency.

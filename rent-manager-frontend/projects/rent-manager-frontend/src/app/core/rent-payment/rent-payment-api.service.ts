@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
@@ -47,11 +47,14 @@ export class RentPaymentApiService {
       .pipe(map((response) => response));
   }
 
-  getSchedule$(rentalContractId: number): Observable<ApiResponse<RentPaymentScheduleItem[]>> {
+  getSchedule$(
+    rentalContractId: number,
+    context?: HttpContext,
+  ): Observable<ApiResponse<RentPaymentScheduleItem[]>> {
     return this.http
       .get<
         ApiResponse<RentPaymentScheduleItem[]>
-      >(`${this.rentalContractsUrl}/${rentalContractId}/payment-schedules`)
+      >(`${this.rentalContractsUrl}/${rentalContractId}/payment-schedules`, { context })
       .pipe(map((response) => response));
   }
 

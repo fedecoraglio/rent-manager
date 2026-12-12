@@ -286,7 +286,7 @@ func (rcr *RentalContractRepository) ListActiveRentalContracts(
 		Where(sq.Eq{"cst.cst_code": "active"}).
 		Offset(offset).
 		Limit(limit).
-		OrderBy("p.pro_title")
+		OrderBy("p.pro_title", "rc.rco_id")
 
 	rentContracts, err := rcr.findRentalContracts(ctx, query)
 	if err != nil {

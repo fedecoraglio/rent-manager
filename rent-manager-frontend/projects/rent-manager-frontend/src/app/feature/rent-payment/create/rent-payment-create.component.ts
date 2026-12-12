@@ -70,16 +70,20 @@ export class RentPaymentCreateComponent {
         takeUntilDestroyed(),
       )
       .subscribe();
+    const returnRoute =
+      this.route.snapshot.queryParamMap.get('from') === 'dashboard'
+        ? ['/app/dashboard']
+        : ['/app/rent-contracts/view', rentalContractId];
     this.doSave$
       .pipe(
         switchMap(() => this.rentPaymentWriteService.save$(this.rentPaymentForm.value)),
-        switchMap(() => from(this.router.navigate(['/app/rent-contracts/view', rentalContractId]))),
+        switchMap(() => from(this.router.navigate(returnRoute))),
         takeUntilDestroyed(),
       )
       .subscribe();
     this.doCancel$
       .pipe(
-        switchMap(() => from(this.router.navigate(['/app/rent-contracts/view', rentalContractId]))),
+        switchMap(() => from(this.router.navigate(returnRoute))),
         takeUntilDestroyed(),
       )
       .subscribe();
