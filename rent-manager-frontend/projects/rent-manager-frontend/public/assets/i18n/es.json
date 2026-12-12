@@ -22,6 +22,12 @@
     "cancel": "Cancelar"
   },
   "menu": {
+    "navigation": "Navegación principal",
+    "open": "Abrir menú",
+    "close": "Cerrar menú",
+    "rentals": "Alquileres",
+    "people": "Personas",
+    "administration": "Administración",
     "dashboard": "Dashboard",
     "users": "Usuarios",
     "owners": "Propietarios",
