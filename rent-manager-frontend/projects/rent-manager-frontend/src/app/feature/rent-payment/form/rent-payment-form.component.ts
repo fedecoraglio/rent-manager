@@ -4,17 +4,24 @@ import {
   Component,
   EventEmitter,
   Input,
+  input,
   Output,
   OnDestroy,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { filter, ReplaySubject, Subject, takeUntil } from 'rxjs';
+import { DecimalPipe } from '@angular/common';
+import { MatExpansionModule } from '@angular/material/expansion';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { RentPayment, RentPaymentSuggestion } from '@core/rent-payment/rent-payment.model';
+import {
+  RentAdjustmentDetail,
+  RentPayment,
+  RentPaymentSuggestion,
+} from '@core/rent-payment/rent-payment.model';
 import { RentPaymentFormValue } from '../model/rent-payment-model';
 import { RentPaymentFormField } from './field/rent-payment-form-field';
 
@@ -23,6 +30,8 @@ import { RentPaymentFormField } from './field/rent-payment-form-field';
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    DecimalPipe,
+    MatExpansionModule,
     MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
@@ -57,6 +66,8 @@ export class RentPaymentFormComponent implements OnDestroy, AfterViewInit {
 
   readonly rentPayment$ = new ReplaySubject<RentPayment | null>(1);
   readonly suggestion$ = new ReplaySubject<RentPaymentSuggestion | null>(1);
+
+  readonly adjustmentDetail = input<RentAdjustmentDetail | undefined>();
 
   @Input() isReadonly = false;
   @Input() interestCalculationType: string | null = null;

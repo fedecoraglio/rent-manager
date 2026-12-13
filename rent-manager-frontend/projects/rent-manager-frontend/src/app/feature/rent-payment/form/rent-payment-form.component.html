@@ -1,3 +1,4 @@
+@let detail = adjustmentDetail();
 <form class="space-y-6" [formGroup]="formGroup">
   <section>
     <h2 class="mb-4 text-lg font-bold text-slate-950">
@@ -54,15 +55,21 @@
         <input matInput type="number" [formControlName]="fields.BaseAmount" readonly />
       </mat-form-field>
 
-      <mat-form-field appearance="outline">
-        <mat-label>{{ 'rentPayments.form.suggestedAdjustmentPercentage' | translate }}</mat-label>
-        <input
-          matInput
-          type="number"
-          [formControlName]="fields.SuggestedAdjustmentPercentage"
-          readonly
-        />
-      </mat-form-field>
+      @if (detail?.status === 'missing_indexes') {
+        <div class="self-start rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+          {{ 'rentPayments.adjustment.missing' | translate }}
+        </div>
+      } @else {
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'rentPayments.form.suggestedAdjustmentPercentage' | translate }}</mat-label>
+          <input
+            matInput
+            type="number"
+            [formControlName]="fields.SuggestedAdjustmentPercentage"
+            readonly
+          />
+        </mat-form-field>
+      }
 
       <mat-form-field appearance="outline">
         <mat-label>{{ 'rentPayments.form.appliedAdjustmentPercentage' | translate }}</mat-label>
@@ -91,6 +98,66 @@
         }
       </mat-form-field>
     </div>
+
+    @if (detail && detail.status !== 'not_applicable') {
+      @if (detail.used_fallback) {
+        <p class="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+          {{ 'rentPayments.adjustment.fallback' | translate }}
+        </p>
+      }
+      <mat-expansion-panel class="!border !border-slate-200 !shadow-none">
+        <mat-expansion-panel-header>
+          <mat-panel-title>{{ 'rentPayments.adjustment.details' | translate }}</mat-panel-title>
+        </mat-expansion-panel-header>
+        <dl class="space-y-3 text-sm">
+          <div>
+            <dt class="font-semibold">{{ 'rentPayments.adjustment.expected' | translate }}</dt>
+            <dd class="break-words">{{ detail.expected_periods.join(', ') }}</dd>
+          </div>
+          @if (detail.missing_periods.length) {
+            <div>
+              <dt class="font-semibold">
+                {{ 'rentPayments.adjustment.missingPeriods' | translate }}
+              </dt>
+              <dd class="break-words">{{ detail.missing_periods.join(', ') }}</dd>
+            </div>
+          }
+          <div>
+            <dt class="font-semibold">{{ 'rentPayments.adjustment.used' | translate }}</dt>
+            @if (detail.used_indexes.length) {
+              <dd>
+                <ul class="mt-1 flex flex-wrap gap-2">
+                  @for (index of detail.used_indexes; track index.period) {
+                    <li class="rounded-md bg-slate-100 px-2 py-1 tabular-nums">
+                      {{ index.period }}: {{ index.percentage | number: '1.0-4' }}%
+                    </li>
+                  }
+                </ul>
+              </dd>
+            } @else {
+              <dd>{{ 'rentPayments.adjustment.noIndexesUsed' | translate }}</dd>
+            }
+          </div>
+          @if (detail.status === 'calculated') {
+            <div class="border-t border-slate-200 pt-3">
+              <dt class="font-semibold">{{ 'rentPayments.adjustment.result' | translate }}</dt>
+              <dd>
+                <span class="font-semibold tabular-nums">
+                  {{ formGroup.controls.suggested_adjustment_percentage.value | number: '1.0-2' }}%
+                </span>
+                <span class="ml-2 text-slate-600">{{
+                  'rentPayments.adjustment.compounded' | translate
+                }}</span>
+              </dd>
+            </div>
+          }
+        </dl>
+      </mat-expansion-panel>
+    } @else if (detail?.status === 'not_applicable') {
+      <p class="text-sm text-slate-600">
+        {{ 'rentPayments.adjustment.notApplicable' | translate }}
+      </p>
+    }
   </section>
 
   <section>

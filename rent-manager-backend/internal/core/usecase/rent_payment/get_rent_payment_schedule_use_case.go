@@ -90,8 +90,9 @@ func (uc *GetRentPaymentScheduleUseCase) buildPaymentSchedule(
 				if err != nil {
 					return nil, err
 				}
-				item.AppliedAdjustmentPercentage = calculation.AdjustmentPercentage
-				item.AppliedInterestAmount = calculation.InterestAmount
+				item.SuggestedAdjustmentPercentage = calculation.AdjustmentPercentage
+				item.SuggestedInterestAmount = calculation.InterestAmount
+				item.AdjustmentDetail = &calculation.AdjustmentDetail
 				item.SuggestedTotalAmount = calculation.TotalAmount
 			}
 			previousPeriod := currentPeriod.AddDate(0, -1, 0)

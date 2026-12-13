@@ -573,6 +573,21 @@
     }
   },
   "rentPayments": {
+    "adjustment": {
+      "details": "View CPI calculation",
+      "result": "Suggested cumulative CPI",
+      "compounded": "The monthly indexes are compounded, not added.",
+      "expected": "Expected months",
+      "missingPeriods": "Missing months",
+      "used": "Indexes used",
+      "notApplicable": "No CPI adjustment applies to this installment.",
+      "missing": "CPI could not be calculated because indexes are missing. The suggested amount does not include a CPI adjustment.",
+      "fallback": "CPI is provisional: months are missing from the expected period, so the latest available indexes were used.",
+      "noIndexesUsed": "No indexes were used to calculate a percentage.",
+      "pendingLabel": "CPI pending",
+      "provisionalLabel": "Provisional CPI",
+      "projectionWarning": "Installments with pending or provisional CPI: {{count}}."
+    },
     "create": {
       "title": "Register Payment"
     },

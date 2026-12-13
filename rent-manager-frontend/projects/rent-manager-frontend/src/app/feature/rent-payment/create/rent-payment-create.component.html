@@ -7,6 +7,7 @@
 
   <rm-rent-payment-form
     [suggestion]="suggestionSignal()"
+    [adjustmentDetail]="suggestionReadySignal() ? suggestionSignal()?.adjustment_detail : undefined"
     [interestCalculationType]="suggestionSignal()?.interest_calculation_type ?? ''"
     (paymentDateChange)="refreshSuggestion($event)"
   />
@@ -16,18 +17,6 @@
   }
   @if (suggestionErrorSignal()) {
     <p role="alert" class="text-red-700">{{ 'rentPayments.form.suggestionError' | translate }}</p>
-  }
-
-  @if (suggestionSignal()?.suggested_adjustment_status === 'missing_indexes') {
-    <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-      <div class="flex items-start gap-2">
-        <mat-icon class="!text-base">warning</mat-icon>
-
-        <p>
-          {{ suggestionSignal()?.suggested_adjustment_message }}
-        </p>
-      </div>
-    </div>
   }
 
   <footer class="flex justify-end gap-3">

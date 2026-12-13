@@ -29,9 +29,7 @@ func (calculator *IPCInflationAdjustmentCalculator) CalculateSuggestedAdjustment
 	period time.Time,
 ) (*domain.AdjustmentSuggestion, error) {
 	var inflationNotApplicable = &domain.AdjustmentSuggestion{
-		Percentage: 0,
-		Status:     domain.AdjustmentStatusNotApplicable,
-		Message:    "",
+		Detail: domain.AdjustmentDetail{Status: domain.AdjustmentStatusNotApplicable},
 	}
 	if rentalContract == nil {
 		return inflationNotApplicable, nil
@@ -84,6 +82,17 @@ func (calculator *IPCInflationAdjustmentCalculator) CalculateSuggestedAdjustment
 	}
 
 	expectedIndexes := int(rentalContract.AdjustmentFrequencyMonths)
+	detail := domain.AdjustmentDetail{Status: domain.AdjustmentStatusCalculated}
+	present := make(map[time.Time]bool, len(indexes))
+	for _, index := range indexes {
+		present[firstDayOfMonth(index.Period)] = true
+	}
+	for month := from; month.Before(normalizedPeriod); month = month.AddDate(0, 1, 0) {
+		detail.ExpectedPeriods = append(detail.ExpectedPeriods, month)
+		if !present[month] {
+			detail.MissingPeriods = append(detail.MissingPeriods, month)
+		}
+	}
 
 	// Fall back to the latest available indexes if the expected range is incomplete.
 	if len(indexes) != expectedIndexes {
@@ -97,13 +106,13 @@ func (calculator *IPCInflationAdjustmentCalculator) CalculateSuggestedAdjustment
 		}
 
 		if len(indexes) != expectedIndexes {
-			return &domain.AdjustmentSuggestion{
-				Percentage: 0,
-				Status:     domain.AdjustmentStatusMissingIndexes,
-				Message:    "Inflation indexes are missing for the adjustment period.",
-			}, nil
+			detail.Status = domain.AdjustmentStatusMissingIndexes
+			return &domain.AdjustmentSuggestion{Detail: detail}, nil
 		}
+		detail.UsedFallback = true
 	}
+
+	detail.UsedIndexes = indexes
 
 	accumulated := 1.0
 
@@ -116,8 +125,7 @@ func (calculator *IPCInflationAdjustmentCalculator) CalculateSuggestedAdjustment
 
 	return &domain.AdjustmentSuggestion{
 		Percentage: roundedPercentage,
-		Status:     domain.AdjustmentStatusCalculated,
-		Message:    "",
+		Detail:     detail,
 	}, nil
 }
 

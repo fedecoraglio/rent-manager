@@ -14,7 +14,18 @@
       <th mat-header-cell *matHeaderCellDef>
         {{ 'rentPayments.schedule.suggestedTotalAmount' | translate }}
       </th>
-      <td mat-cell *matCellDef="let item">{{ item.suggested_total_amount | currency }}</td>
+      <td mat-cell *matCellDef="let item">
+        {{ item.suggested_total_amount ? (item.suggested_total_amount | currency) : '–' }}
+        @if (item.adjustment_detail?.status === 'missing_indexes') {
+          <p class="text-xs font-medium text-amber-800">
+            {{ 'rentPayments.adjustment.pendingLabel' | translate }}
+          </p>
+        } @else if (item.adjustment_detail?.used_fallback) {
+          <p class="text-xs font-medium text-amber-800">
+            {{ 'rentPayments.adjustment.provisionalLabel' | translate }}
+          </p>
+        }
+      </td>
     </ng-container>
 
     <ng-container matColumnDef="paid_amount">
