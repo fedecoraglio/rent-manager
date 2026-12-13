@@ -326,3 +326,17 @@ the property ID from MySQL. AI has no public `/ai` Ingress; it remains an intern
 ClusterIP service. See `../platform/kubernetes/ai/README.md` for API envelopes,
 authorization boundaries, timeouts and deployment verification. Direct API paths
 below are intended for internal service calls and administrator smoke checks.
+
+### Contract chat smoke check
+
+On an isolated local AI instance with PostgreSQL and Ollama ready, run:
+
+```powershell
+pwsh ./scripts/smoke-documents.ps1 -CheckChat
+```
+
+This optional check uploads synthetic PDFs in a unique scope, asks the actual
+model to cite the replacement contract's expiration date, checks that the same
+question returns no information in a different contract scope, and asks about
+an unsupported detail. The script removes its synthetic documents. It tests
+the AI service directly, not the Angular → Go request path.

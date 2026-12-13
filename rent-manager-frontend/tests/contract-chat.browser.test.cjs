@@ -50,6 +50,10 @@ async function fixture(t, options = {}) {
   const page = await context.newPage();
   t.after(() => context.close());
   page.setDefaultTimeout(5000);
+  await page.route(
+    (url) => url.origin !== new URL(baseUrl).origin,
+    (route) => route.abort(),
+  );
   await page.addInitScript(() => {
     localStorage.setItem('rent_manager_access_token', 'browser-test-token');
     localStorage.setItem('rent_manager_language', 'es');
@@ -268,10 +272,7 @@ test('distinguishes no documents from a failed document lookup and links to the 
   });
   await open(page, first, false);
   await retry(page).waitFor();
-  assert.equal(
-    await page.getByText(/no hay documentos|no tiene documentos|todavía no.*documentos/i).count(),
-    0,
-  );
+  assert.equal(await page.getByText(/no hay un archivo de contrato principal/i).count(), 0);
   state.documents[docsPath(first.id)] = { status: 200, json: { data: [documentRecord] } };
   await retry(page).click();
   await question(page).waitFor();
@@ -280,7 +281,7 @@ test('distinguishes no documents from a failed document lookup and links to the 
   await close(page).click();
   await heading(page).waitFor({ state: 'hidden' });
   await open(page, second, false);
-  await page.getByText(/no hay documentos|no tiene documentos|todavía no.*documentos/i).waitFor();
+  await page.getByText(/no hay un archivo de contrato principal/i).waitFor();
   const documentsLink = page.getByRole('link', { name: /documentos/i });
   assert.equal(await documentsLink.getAttribute('href'), '/app/rent-contracts/documents/202');
   assert.equal(state.posts.length, 0);
@@ -353,3 +354,20 @@ for (const mobile of [false, true]) {
     await heading(page).waitFor({ state: 'hidden' });
   });
 }
+
+test('requires the main contract instead of treating an annex as the contract', async (t) => {
+  const { page, state } = await fixture(t, {
+    documents: {
+      [docsPath(second.id)]: {
+        status: 200,
+        json: { data: [{ ...documentRecord, type: 'ANNEX' }] },
+      },
+    },
+  });
+  await open(page, second, false);
+  await page
+    .getByText('Todavía no hay un archivo de contrato principal.', { exact: false })
+    .waitFor();
+  assert.equal(await send(page).count(), 0);
+  assert.equal(state.posts.length, 0);
+});

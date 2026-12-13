@@ -64,7 +64,13 @@ export class RentContractChatService {
               switchMap(() => {
                 this.documents.set('loading');
                 return this.documentsApi.list$(contractId).pipe(
-                  tap((documents) => this.documents.set(documents.length ? 'ready' : 'empty')),
+                  tap((documents) =>
+                    this.documents.set(
+                      documents.some((document) => document.type === 'RENT_CONTRACT')
+                        ? 'ready'
+                        : 'empty',
+                    ),
+                  ),
                   catchError((error: unknown) => {
                     this.documents.set(this.errorFor(error));
                     return EMPTY;
