@@ -75,6 +75,12 @@ func testDocumentHTTPFlow(t *testing.T, filename, uploadMime, documentMime strin
 				t.Errorf("unexpected question: %q", body.Question)
 			}
 			io.WriteString(w, `{"answer":"December 2027"}`)
+		case r.Method == "POST" && r.URL.Path == "/properties/12/contracts/34/chat/guided":
+			var body map[string]string
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body) != 1 || body["questionId"] != "expiration" {
+				t.Errorf("unexpected guided request: %v (%v)", body, err)
+			}
+			io.WriteString(w, `{"schemaVersion":1,"questionId":"expiration","status":"partial","details":{"endDate":"30/11/2029"},"sources":[{"field":"endDate","clause":"TÉRMINO","quote":"El contrato vence el 30/11/2029."}]}`)
 		default:
 			t.Errorf("unexpected upstream request: %s %s", r.Method, r.URL)
 			w.WriteHeader(500)
@@ -88,6 +94,7 @@ func testDocumentHTTPFlow(t *testing.T, filename, uploadMime, documentMime strin
 		documentUseCase.NewDownloadDocumentUseCase(&documentContractRepository{}, client),
 		documentUseCase.NewDeleteDocumentUseCase(&documentContractRepository{}, client),
 		documentUseCase.NewAskContractQuestionUseCase(&documentContractRepository{}, client, documentPolicy.NewContractQuestionPolicy()),
+		documentUseCase.NewAskGuidedContractQuestionUseCase(&documentContractRepository{}, client),
 	)
 	router := gin.New()
 	handler.Register(router.Group("/v1/rental-contracts", AuthMiddleware(documentTokenProvider{})))
@@ -110,12 +117,26 @@ func testDocumentHTTPFlow(t *testing.T, filename, uploadMime, documentMime strin
 	if response.Code != 201 || response.Header().Get("Location") != "/v1/rental-contracts/34/documents/12_34_RENT_CONTRACT" || !strings.Contains(response.Body.String(), `"data":`) {
 		t.Fatalf("upload status=%d body=%s", response.Code, response.Body.String())
 	}
+	for _, target := range []struct{ method, path string }{
+		{"GET", "/v1/rental-contracts/chat/questions"},
+		{"POST", "/v1/rental-contracts/34/chat/guided"},
+	} {
+		res := httptest.NewRecorder()
+		router.ServeHTTP(res, httptest.NewRequest(target.method, target.path, nil))
+		if res.Code != http.StatusUnauthorized {
+			t.Errorf("guided endpoint without JWT: %d", res.Code)
+		}
+	}
 	for _, item := range []struct {
 		method, path, body string
 		status             int
 	}{
 		{"GET", "/v1/rental-contracts/34/documents/12_34_RENT_CONTRACT?download=true", "", 200},
 		{"POST", "/v1/rental-contracts/34/chat", `{"question":"When does the contract end?"}`, 200},
+		{"GET", "/v1/rental-contracts/chat/questions", "", 200},
+		{"POST", "/v1/rental-contracts/34/chat/guided", `{"questionId":"unsupported"}`, 400},
+		{"POST", "/v1/rental-contracts/99/chat/guided", `{"questionId":"expiration"}`, 404},
+		{"POST", "/v1/rental-contracts/34/chat/guided", `{"questionId":"expiration","propertyId":999}`, 200},
 		{"DELETE", "/v1/rental-contracts/34/documents/12_34_RENT_CONTRACT", "", 204},
 	} {
 		req := httptest.NewRequest(item.method, item.path, strings.NewReader(item.body))
@@ -126,14 +147,25 @@ func testDocumentHTTPFlow(t *testing.T, filename, uploadMime, documentMime strin
 		if res.Code != item.status {
 			t.Fatalf("%s: status=%d body=%s", item.path, res.Code, res.Body.String())
 		}
-		if item.method == "GET" && (!bytes.Equal(res.Body.Bytes(), original) || res.Header().Get("Content-Type") != documentMime || res.Header().Get("X-Content-Type-Options") != "nosniff" || res.Header().Get("Content-Disposition") == "") {
+		if strings.Contains(item.path, "/documents/") && item.method == "GET" && (!bytes.Equal(res.Body.Bytes(), original) || res.Header().Get("Content-Type") != documentMime || res.Header().Get("X-Content-Type-Options") != "nosniff" || res.Header().Get("Content-Disposition") == "") {
 			t.Error("download bytes or headers changed")
+		}
+		if strings.HasSuffix(item.path, "/questions") && !strings.Contains(res.Body.String(), `{"data":[{"id":"expiration"},{"id":"late_payment"},{"id":"handover"}]}`) {
+			t.Error("catalog shape or order changed")
+		}
+		if strings.HasSuffix(item.path, "/guided") && item.status == 200 {
+			var payload struct{ Data domain.GuidedContractAnswer }
+			if err := json.Unmarshal(res.Body.Bytes(), &payload); err != nil ||
+				payload.Data.Status != "partial" || payload.Data.Details["endDate"] != "30/11/2029" ||
+				len(payload.Data.Sources) != 1 || res.Header().Get("Cache-Control") != "no-store" {
+				t.Errorf("invalid guided response: %s (%v)", res.Body.String(), err)
+			}
 		}
 		if strings.HasSuffix(item.path, "/chat") && strings.TrimSpace(res.Body.String()) != `{"data":{"answer":"December 2027"}}` {
 			t.Error("chat envelope changed")
 		}
 	}
-	if upstreamCalls != 4 {
-		t.Errorf("expected 4 calls, received %d", upstreamCalls)
+	if upstreamCalls != 5 {
+		t.Errorf("expected 5 calls, received %d", upstreamCalls)
 	}
 }
