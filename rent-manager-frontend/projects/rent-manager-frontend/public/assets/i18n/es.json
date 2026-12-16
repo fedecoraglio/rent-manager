@@ -392,6 +392,34 @@
   },
   "rentContracts": {
     "chat": {
+      "guided": {
+        "recordedEndDate": "Fecha registrada en Rent Manager",
+        "title": "Consultas del contrato",
+        "catalogFailed": "No se pudieron cargar las consultas predefinidas.",
+        "partial": "Solo encontré respaldo para estos datos.",
+        "not_found": "No encontré respaldo suficiente en el contrato.",
+        "sources": "Ver cláusulas citadas",
+        "page": "pág. {{page}}",
+        "questions": {
+          "expiration": "¿Cuándo vence el contrato?",
+          "late_payment": "¿Qué pasa si pago fuera de término?",
+          "handover": "¿Cómo debo entregar el inmueble?"
+        },
+        "fields": {
+          "endDate": "Vencimiento según el documento",
+          "notice": "Notificación al vencimiento",
+          "paymentWindow": "Plazo para pagar",
+          "penaltyRate": "Punitorio",
+          "penaltyStart": "Desde cuándo se cuenta",
+          "penaltyBasis": "Sobre qué se aplica",
+          "vacancy": "Desocupación",
+          "condition": "Estado del inmueble",
+          "painting": "Pintura",
+          "keys": "Llaves",
+          "clearance": "Libre deuda y comprobantes",
+          "handoverNotice": "Aviso y revisión"
+        }
+      },
       "action": "Chat con IA",
       "title": "Chat del contrato",
       "contract": "Contrato #{{id}}",

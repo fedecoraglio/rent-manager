@@ -6,6 +6,7 @@ const { chromium, devices } = require('playwright');
 
 const baseUrl = process.env.RM_BASE_URL || 'http://localhost:4200';
 const docsPath = (id) => `/v1/rental-contracts/${id}/documents`;
+const guidedPath = (id) => `/v1/rental-contracts/${id}/chat/guided`;
 const chatPath = (id) => `/v1/rental-contracts/${id}/chat`;
 const contract = (id, property, tenant) => ({
   id,
@@ -60,6 +61,8 @@ async function fixture(t, options = {}) {
   });
   const state = {
     reads: [],
+    guidedPosts: [],
+    guidedAnswer: undefined,
     posts: [],
     documents: options.documents || {},
     answer: () => ({ status: 200, json: { data: { answer: 'Respuesta simulada del contrato.' } } }),
@@ -71,6 +74,13 @@ async function fixture(t, options = {}) {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     const respond = (data) => route.fulfill({ json: { data } });
+    if (path === '/v1/rental-contracts/chat/questions') {
+      return respond(['expiration', 'late_payment', 'handover'].map((id) => ({ id })));
+    }
+    if (path === guidedPath(first.id) || path === guidedPath(second.id)) {
+      state.guidedPosts.push(request);
+      return route.fulfill(await state.guidedAnswer(request));
+    }
     if (path === '/v1/rental-contracts') return respond([first, second]);
     if (path === docsPath(first.id) || path === docsPath(second.id)) {
       state.reads.push(path);
@@ -370,4 +380,84 @@ test('requires the main contract instead of treating an annex as the contract', 
     .waitFor();
   assert.equal(await send(page).count(), 0);
   assert.equal(state.posts.length, 0);
+});
+
+test('selects a system question and shows grounded fields without sending free text', async (t) => {
+  const { page, state } = await fixture(t);
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  state.guidedAnswer = async () => {
+    await gate;
+    return {
+      json: {
+        data: {
+          schemaVersion: 1,
+          questionId: 'late_payment',
+          status: 'answered',
+          details: {
+            paymentWindow: 'hasta el día 12',
+            penaltyRate: '0,7 % diario',
+            penaltyStart: 'desde el día 2',
+            penaltyBasis: 'sobre el saldo',
+          },
+          sources: [
+            { field: 'penaltyStart', clause: 'Mora', quote: 'La mora se cuenta desde el día 2.' },
+          ],
+        },
+      },
+    };
+  };
+  await open(page, first);
+  const preset = page.getByRole('button', { name: '¿Qué pasa si pago fuera de término?' });
+  try {
+    await question(page).fill('Borrador sin enviar');
+    await preset.click();
+    await waitForDisabled(preset);
+  } finally {
+    release();
+  }
+  await page.getByText('Desde cuándo se cuenta', { exact: true }).waitFor();
+  await page.getByText('desde el día 2', { exact: true }).waitFor();
+  await page.getByText('hasta el día 12', { exact: true }).waitFor();
+  await page.getByText('Ver cláusulas citadas', { exact: true }).click();
+  await page.getByText('La mora se cuenta desde el día 2.', { exact: true }).waitFor();
+  assert.equal(await question(page).inputValue(), 'Borrador sin enviar');
+  assert.equal(state.posts.length, 0);
+  assert.equal(state.guidedPosts.length, 1);
+  assert.equal(new URL(state.guidedPosts[0].url()).pathname, guidedPath(first.id));
+  assert.deepEqual(state.guidedPosts[0].postDataJSON(), { questionId: 'late_payment' });
+  assert.equal(state.guidedPosts[0].headers().authorization, 'Bearer browser-test-token');
+});
+
+test('guided retry keeps the original selection and no-evidence is not a transport error', async (t) => {
+  const { page, state } = await fixture(t, { mobile: true });
+  state.guidedAnswer = () =>
+    state.guidedPosts.length === 1
+      ? responseError(503, 'AI_0001')
+      : {
+          json: {
+            data: {
+              schemaVersion: 1,
+              questionId: 'handover',
+              status: 'not_found',
+              details: {},
+              sources: [],
+            },
+          },
+        };
+  await open(page, second);
+  await page.getByRole('button', { name: '¿Cómo debo entregar el inmueble?' }).click();
+  await retry(page).click();
+  await page
+    .getByText('No encontré respaldo suficiente en el contrato.', { exact: true })
+    .waitFor();
+  assert.equal(await page.getByText('Pintura', { exact: true }).count(), 0);
+  assert.deepEqual(
+    state.guidedPosts.map((request) => request.postDataJSON()),
+    [{ questionId: 'handover' }, { questionId: 'handover' }],
+  );
+  assert.equal(state.posts.length, 0);
+  await expectNoHorizontalOverflow(page);
 });

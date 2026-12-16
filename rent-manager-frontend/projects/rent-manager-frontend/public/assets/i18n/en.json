@@ -391,6 +391,34 @@
   },
   "rentContracts": {
     "chat": {
+      "guided": {
+        "recordedEndDate": "Date recorded in Rent Manager",
+        "title": "Contract questions",
+        "catalogFailed": "Preset questions could not be loaded.",
+        "partial": "Only these details were supported by the contract.",
+        "not_found": "I could not find enough supporting information in the contract.",
+        "sources": "View cited clauses",
+        "page": "p. {{page}}",
+        "questions": {
+          "expiration": "When does the contract expire?",
+          "late_payment": "What happens if I pay late?",
+          "handover": "How must I return the property?"
+        },
+        "fields": {
+          "endDate": "Expiration in the document",
+          "notice": "Notice at expiration",
+          "paymentWindow": "Payment window",
+          "penaltyRate": "Late payment penalty",
+          "penaltyStart": "When interest starts",
+          "penaltyBasis": "Amount subject to interest",
+          "vacancy": "Vacating",
+          "condition": "Property condition",
+          "painting": "Painting",
+          "keys": "Keys",
+          "clearance": "Clearance and receipts",
+          "handoverNotice": "Notice and inspection"
+        }
+      },
       "action": "AI chat",
       "title": "Contract chat",
       "contract": "Contract #{{id}}",

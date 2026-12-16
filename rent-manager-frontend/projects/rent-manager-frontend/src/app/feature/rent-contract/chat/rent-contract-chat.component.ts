@@ -21,6 +21,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { RentContract } from '@core/rent-contract/rent-contract.model';
 import { RentContractDocumentApiService } from '../documents/rent-contract-document-api.service';
+import { GUIDED_FIELDS } from './guided-contract-chat.model';
 import { RentContractChatApiService } from './rent-contract-chat-api.service';
 import { RentContractChatService } from './rent-contract-chat.service';
 
@@ -47,6 +48,7 @@ export class RentContractChatComponent {
   readonly active = input.required<boolean>();
   readonly closeRequested = output<void>();
 
+  protected readonly guidedFields = GUIDED_FIELDS;
   protected readonly chat = inject(RentContractChatService);
   private readonly history = viewChild<ElementRef<HTMLElement>>('history');
 

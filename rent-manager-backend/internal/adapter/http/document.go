@@ -14,11 +14,12 @@ import (
 )
 
 type DocumentHandler struct {
-	uploadDocumentUseCase      *documentUseCase.UploadDocumentUseCase
-	listDocumentsUseCase       *documentUseCase.ListDocumentsUseCase
-	downloadDocumentUseCase    *documentUseCase.DownloadDocumentUseCase
-	deleteDocumentUseCase      *documentUseCase.DeleteDocumentUseCase
-	askContractQuestionUseCase *documentUseCase.AskContractQuestionUseCase
+	uploadDocumentUseCase            *documentUseCase.UploadDocumentUseCase
+	listDocumentsUseCase             *documentUseCase.ListDocumentsUseCase
+	downloadDocumentUseCase          *documentUseCase.DownloadDocumentUseCase
+	deleteDocumentUseCase            *documentUseCase.DeleteDocumentUseCase
+	askContractQuestionUseCase       *documentUseCase.AskContractQuestionUseCase
+	askGuidedContractQuestionUseCase *documentUseCase.AskGuidedContractQuestionUseCase
 }
 
 func NewDocumentHandler(
@@ -27,13 +28,15 @@ func NewDocumentHandler(
 	downloadDocumentUseCase *documentUseCase.DownloadDocumentUseCase,
 	deleteDocumentUseCase *documentUseCase.DeleteDocumentUseCase,
 	askContractQuestionUseCase *documentUseCase.AskContractQuestionUseCase,
+	askGuidedContractQuestionUseCase *documentUseCase.AskGuidedContractQuestionUseCase,
 ) *DocumentHandler {
 	return &DocumentHandler{
-		uploadDocumentUseCase:      uploadDocumentUseCase,
-		listDocumentsUseCase:       listDocumentsUseCase,
-		downloadDocumentUseCase:    downloadDocumentUseCase,
-		deleteDocumentUseCase:      deleteDocumentUseCase,
-		askContractQuestionUseCase: askContractQuestionUseCase,
+		uploadDocumentUseCase:            uploadDocumentUseCase,
+		listDocumentsUseCase:             listDocumentsUseCase,
+		downloadDocumentUseCase:          downloadDocumentUseCase,
+		deleteDocumentUseCase:            deleteDocumentUseCase,
+		askContractQuestionUseCase:       askContractQuestionUseCase,
+		askGuidedContractQuestionUseCase: askGuidedContractQuestionUseCase,
 	}
 }
 func (h *DocumentHandler) Register(routes *gin.RouterGroup) {
@@ -42,6 +45,8 @@ func (h *DocumentHandler) Register(routes *gin.RouterGroup) {
 	routes.GET("/:rentalContractId/documents/:documentId", h.Download)
 	routes.DELETE("/:rentalContractId/documents/:documentId", h.Delete)
 	routes.POST("/:rentalContractId/chat", h.Ask)
+	routes.GET("/chat/questions", h.GuidedQuestions)
+	routes.POST("/:rentalContractId/chat/guided", h.AskGuided)
 }
 
 type documentResponse struct {
@@ -183,4 +188,30 @@ func (h *DocumentHandler) Ask(ctx *gin.Context) {
 		return
 	}
 	handleSuccess(ctx, gin.H{"answer": answer})
+}
+
+func (h *DocumentHandler) GuidedQuestions(ctx *gin.Context) {
+	handleSuccess(ctx, domain.GuidedContractQuestions())
+}
+
+func (h *DocumentHandler) AskGuided(ctx *gin.Context) {
+	id, ok := documentContractID(ctx)
+	if !ok {
+		return
+	}
+	ctx.Request.Body = http.MaxBytesReader(ctx.Writer, ctx.Request.Body, 4096)
+	var request struct {
+		QuestionID string `json:"questionId"`
+	}
+	if err := ctx.ShouldBindJSON(&request); err != nil {
+		validationError(ctx, fmt.Errorf("invalid guided chat request"))
+		return
+	}
+	answer, err := h.askGuidedContractQuestionUseCase.Execute(ctx.Request.Context(), id, request.QuestionID)
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+	ctx.Header("Cache-Control", "no-store")
+	handleSuccess(ctx, answer)
 }
