@@ -391,6 +391,34 @@
   },
   "rentContracts": {
     "chat": {
+      "guided": {
+        "recordedEndDate": "Date recorded in Rent Manager",
+        "title": "Contract questions",
+        "catalogFailed": "Preset questions could not be loaded.",
+        "partial": "Only these details were supported by the contract.",
+        "not_found": "I could not find enough supporting information in the contract.",
+        "sources": "View cited clauses",
+        "page": "p. {{page}}",
+        "questions": {
+          "expiration": "When does the contract expire?",
+          "late_payment": "What happens if I pay late?",
+          "handover": "How must I return the property?"
+        },
+        "fields": {
+          "endDate": "Expiration in the document",
+          "notice": "Notice at expiration",
+          "paymentWindow": "Payment window",
+          "penaltyRate": "Late payment penalty",
+          "penaltyStart": "When interest starts",
+          "penaltyBasis": "Amount subject to interest",
+          "vacancy": "Vacating",
+          "condition": "Property condition",
+          "painting": "Painting",
+          "keys": "Keys",
+          "clearance": "Clearance and receipts",
+          "handoverNotice": "Notice and inspection"
+        }
+      },
       "action": "AI chat",
       "title": "Contract chat",
       "contract": "Contract #{{id}}",
@@ -400,10 +428,10 @@
       "send": "Send",
       "retry": "Retry",
       "checkingDocuments": "Checking the contract documents…",
-      "noDocuments": "This contract has no documents yet. Upload a document to ask AI about it.",
+      "noDocuments": "There is no main rental contract file yet. Upload it as a Rental contract to ask questions.",
       "openDocuments": "Go to contract documents",
       "documentError": "The document list could not be loaded.",
-      "intro": "Ask a question about the documents uploaded for this contract.",
+      "intro": "Ask about the main rental contract, such as the notice period or its painting requirements.",
       "independent": "Questions are processed independently. AI does not use earlier answers.",
       "you": "You",
       "assistant": "Assistant",

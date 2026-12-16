@@ -1,8 +1,12 @@
 package com.rentmanager.ai.adapter.out.persistence.postgres;
 
+import com.rentmanager.ai.domain.document.DocumentType;
 import com.rentmanager.ai.domain.document.RetrievedDocumentChunk;
 import com.rentmanager.ai.port.out.DocumentRetriever;
+import java.text.Normalizer;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
@@ -13,7 +17,7 @@ import org.springframework.stereotype.Component;
 @Component
 public final class PgVectorDocumentRetriever implements DocumentRetriever {
 
-  private static final int DEFAULT_TOP_K = 10;
+  private static final int CONTRACT_TOP_K = 14;
 
   private final VectorStore vectorStore;
 
@@ -29,7 +33,10 @@ public final class PgVectorDocumentRetriever implements DocumentRetriever {
 
     final var filter =
         filters
-            .and(filters.eq("propertyId", propertyId), filters.eq("contractId", contractId))
+            .and(
+                filters.and(
+                    filters.eq("propertyId", propertyId), filters.eq("contractId", contractId)),
+                filters.eq("documentType", DocumentType.RENT_CONTRACT.name()))
             .build();
 
     final String retrievalQuery = buildRetrievalQuery(question);
@@ -38,7 +45,7 @@ public final class PgVectorDocumentRetriever implements DocumentRetriever {
         .similaritySearch(
             SearchRequest.builder()
                 .query(retrievalQuery)
-                .topK(DEFAULT_TOP_K)
+                .topK(CONTRACT_TOP_K)
                 .filterExpression(filter)
                 .build())
         .stream()
@@ -46,17 +53,21 @@ public final class PgVectorDocumentRetriever implements DocumentRetriever {
         .toList();
   }
 
-  private String buildRetrievalQuery(final String question) {
-    return """
-                Rental contract information.
-                Contract terms and conditions.
-                Contract term, duration, validity, start date, end date and expiration date.
-                Fecha de inicio, término, duración, vigencia, finalización y vencimiento del contrato de locación.
-
-                User question:
-                %s
-                """
-        .formatted(question);
+  static String buildRetrievalQuery(final String question) {
+    final String normalized =
+        Normalizer.normalize(question.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+            .replaceAll("\\p{M}+", "");
+    final var terms = new LinkedHashSet<String>();
+    if (normalized.matches("(?s).*(rescind|rescisi|anticipad|preaviso|avisar|penalidad).*")) {
+      terms.add("rescisión anticipada, resolución, preaviso, notificación, indemnización");
+    }
+    if (normalized.matches("(?s).*(pint|devol|restitu|llaves|entreg|desocup).*")) {
+      terms.add("restitución del inmueble, estado de entrega, pintura, llaves");
+    }
+    if (normalized.matches("(?s).*(mejora|arreglo|repar|modifica|refaccion).*")) {
+      terms.add("mejoras, obras, reparaciones, modificaciones, autorización");
+    }
+    return terms.isEmpty() ? question : question + "\n" + String.join("; ", terms);
   }
 
   private RetrievedDocumentChunk map(final Document document) {

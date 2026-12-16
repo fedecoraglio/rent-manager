@@ -73,7 +73,12 @@ public class AiConfiguration {
 
     return OllamaChatModel.builder()
         .ollamaApi(api)
-        .options(OllamaChatOptions.builder().model("qwen2.5:3b-instruct").temperature(0.1).build())
+        .options(
+            OllamaChatOptions.builder()
+                .model("qwen2.5:3b-instruct")
+                .temperature(0.1)
+                .numCtx(8192)
+                .build())
         .build();
   }
 

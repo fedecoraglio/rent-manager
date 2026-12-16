@@ -203,3 +203,26 @@ func (c *Client) Ask(ctx context.Context, scope domain.DocumentScope, question s
 	}
 	return result.Answer, nil
 }
+
+func (c *Client) AskGuided(ctx context.Context, scope domain.DocumentScope, questionID string) (*domain.GuidedContractAnswer, error) {
+	body, err := json.Marshal(struct {
+		QuestionID string `json:"questionId"`
+	}{questionID})
+	if err != nil {
+		return nil, unavailable(err)
+	}
+	response, err := c.request(ctx, http.MethodPost, c.path(scope)+"/chat/guided", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	var result domain.GuidedContractAnswer
+	if err := decode(response, &result); err != nil {
+		return nil, err
+	}
+	if result.SchemaVersion != 1 || result.QuestionID != questionID ||
+		(result.Status != "answered" && result.Status != "partial" && result.Status != "not_found") ||
+		result.Details == nil || result.Sources == nil {
+		return nil, unavailable(fmt.Errorf("invalid guided answer from AI"))
+	}
+	return &result, nil
+}

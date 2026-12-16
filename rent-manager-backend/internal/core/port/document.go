@@ -12,4 +12,5 @@ type DocumentGateway interface {
 	Download(context.Context, domain.DocumentScope, string, bool) (*domain.DocumentDownload, error)
 	Delete(context.Context, domain.DocumentScope, string) error
 	Ask(context.Context, domain.DocumentScope, string) (string, error)
+	AskGuided(context.Context, domain.DocumentScope, string) (*domain.GuidedContractAnswer, error)
 }

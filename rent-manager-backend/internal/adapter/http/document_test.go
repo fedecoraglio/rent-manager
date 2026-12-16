@@ -59,6 +59,7 @@ func TestDocumentRoutesAuthenticateAndResolveScope(t *testing.T) {
 		documentUseCase.NewDownloadDocumentUseCase(repository, client),
 		documentUseCase.NewDeleteDocumentUseCase(repository, client),
 		documentUseCase.NewAskContractQuestionUseCase(repository, client, documentPolicy.NewContractQuestionPolicy()),
+		documentUseCase.NewAskGuidedContractQuestionUseCase(repository, client),
 	)
 	router := gin.New()
 	group := router.Group("/v1/rental-contracts", AuthMiddleware(documentTokenProvider{}))

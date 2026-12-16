@@ -1,6 +1,6 @@
 # Requires PowerShell 7, a Phase 3 service and nomic-embed-text. Uses uniquely scoped documents.
 param([string]$BaseUrl = 'http://localhost:8081', [switch]$RestartService,
-      [switch]$CheckIndexing, [switch]$CheckEmbeddingFailure)
+      [switch]$CheckIndexing, [switch]$CheckEmbeddingFailure, [switch]$CheckChat)
 $ErrorActionPreference = 'Stop'
 if (($RestartService -or $CheckIndexing -or $CheckEmbeddingFailure) -and $BaseUrl -ne 'http://localhost:8081') {
     throw 'Docker checks target the local default Compose stack; use the default BaseUrl.'
@@ -45,6 +45,18 @@ function Upload-Document([string]$Url, [byte[]]$Bytes) {
         if (-not $response.Headers.Location.ToString().EndsWith("/$($document.id)")) { throw 'Missing Location header' }
         return $document
     } finally { $response.Dispose() }
+}
+
+function Ask-Contract([string]$DocumentsUrl, [string]$Question) {
+    $requestBody = @{ question = $Question } | ConvertTo-Json -Compress
+    $content = [System.Net.Http.StringContent]::new($requestBody, [System.Text.Encoding]::UTF8, 'application/json')
+    try {
+        $response = $client.PostAsync(($DocumentsUrl -replace '/documents$', '/chat'), $content).GetAwaiter().GetResult()
+        try {
+            Assert-Status $response 200
+            return ($response.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json).answer
+        } finally { $response.Dispose() }
+    } finally { $content.Dispose() }
 }
 
 function Assert-List([string]$Url, [int]$Count) {
@@ -122,6 +134,21 @@ try {
                 throw 'Contract replacement did not return the new PDF bytes'
             }
         } finally { $response.Dispose() }
+        if ($CheckChat) {
+            $answer = Ask-Contract $basePath 'What is the expiration date of this rental contract?'
+            if ($answer -notmatch 'December 31, 2028' -or $answer -match '2027' -or $answer -notmatch 'contract\.pdf') {
+                throw "Chat did not cite the replacement contract: $answer"
+            }
+            $otherAnswer = Ask-Contract $otherContract 'What is the expiration date of this rental contract?'
+            if ($otherAnswer -notmatch '^No encontré respaldo suficiente') {
+                throw "Chat returned information for another contract's scope: $otherAnswer"
+            }
+            $unsupported = Ask-Contract $basePath 'What is the access code for the parking garage?'
+            if ($unsupported -notmatch '^No encontré respaldo suficiente') {
+                throw "Chat guessed a parking code: $unsupported"
+            }
+            Write-Output 'PASS: actual chat cites the current contract and declines unsupported questions.'
+        }
         if ($CheckIndexing) {
             $count = Invoke-Sql "SELECT count(*) FROM vector_store WHERE document_id = '$contractId';"
             if ([int]$count -ne 2) { throw 'Replacement retained old chunks or lost new chunks' }

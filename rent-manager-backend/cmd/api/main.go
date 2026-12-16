@@ -292,6 +292,7 @@ func main() {
 		downloadDocumentUseCase,
 		deleteDocumentUseCase,
 		askContractQuestionUseCase,
+		documentUseCase.NewAskGuidedContractQuestionUseCase(rentalContractRepository, aiClient),
 	)
 	router, err := http.NewRouter(
 		configApp.HTTP,

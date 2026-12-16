@@ -1,9 +1,20 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, exhaustMap, merge, startWith, Subject, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  EMPTY,
+  exhaustMap,
+  merge,
+  Observable,
+  startWith,
+  Subject,
+  switchMap,
+  tap,
+} from 'rxjs';
 
 import { RentContractDocumentApiService } from '../documents/rent-contract-document-api.service';
+import { GuidedAnswer, GuidedQuestion, GuidedQuestionId } from './guided-contract-chat.model';
 import { RentContractChatApiService } from './rent-contract-chat-api.service';
 
 type ChatError =
@@ -17,9 +28,9 @@ type ChatError =
 
 type DocumentState = 'loading' | 'ready' | 'empty' | ChatError;
 
-type ChatTurn = { id: number; question: string } & (
+type ChatTurn = { id: number; question: string; questionId?: GuidedQuestionId } & (
   | { state: 'pending' }
-  | { state: 'answered'; answer: string }
+  | { state: 'answered'; answer: string | GuidedAnswer }
   | { state: 'failed'; error: ChatError }
 );
 
@@ -33,10 +44,17 @@ export class RentContractChatService {
   private readonly documentsApi = inject(RentContractDocumentApiService);
   private readonly selection = new Subject<number | null>();
   private readonly checkDocuments = new Subject<void>();
-  private readonly ask = new Subject<{ question: string; retryId?: number }>();
+  private readonly ask = new Subject<{
+    question: string;
+    questionId?: GuidedQuestionId;
+    retryId?: number;
+  }>();
+  private readonly refreshCatalog = new Subject<void>();
   private nextId = 0;
 
   readonly draft = signal('');
+  readonly guidedQuestions = signal<GuidedQuestion[]>([]);
+  readonly catalogFailed = signal(false);
   readonly turns = signal<ChatTurn[]>([]);
   readonly documents = signal<DocumentState>('loading');
   private readonly question = computed(() => this.draft().replace(GO_OUTER_WHITESPACE, ''));
@@ -56,15 +74,36 @@ export class RentContractChatService {
 
           this.draft.set('');
           this.turns.set([]);
+          this.guidedQuestions.set([]);
+          this.catalogFailed.set(false);
           this.nextId = 0;
 
           return merge(
+            this.refreshCatalog.pipe(
+              startWith(undefined),
+              switchMap(() => {
+                this.catalogFailed.set(false);
+                return this.api.guidedQuestions$().pipe(
+                  tap((questions) => this.guidedQuestions.set(questions)),
+                  catchError(() => {
+                    this.catalogFailed.set(true);
+                    return EMPTY;
+                  }),
+                );
+              }),
+            ),
             this.checkDocuments.pipe(
               startWith(undefined),
               switchMap(() => {
                 this.documents.set('loading');
                 return this.documentsApi.list$(contractId).pipe(
-                  tap((documents) => this.documents.set(documents.length ? 'ready' : 'empty')),
+                  tap((documents) =>
+                    this.documents.set(
+                      documents.some((document) => document.type === 'RENT_CONTRACT')
+                        ? 'ready'
+                        : 'empty',
+                    ),
+                  ),
                   catchError((error: unknown) => {
                     this.documents.set(this.errorFor(error));
                     return EMPTY;
@@ -73,20 +112,31 @@ export class RentContractChatService {
               }),
             ),
             this.ask.pipe(
-              exhaustMap(({ question, retryId }) => {
+              exhaustMap(({ question, questionId, retryId }) => {
                 const id = retryId ?? ++this.nextId;
-                const turn: ChatTurn = { id, question, state: 'pending' };
+                const turn: ChatTurn = { id, question, questionId, state: 'pending' };
                 if (retryId === undefined) {
-                  this.draft.set('');
+                  if (!questionId) this.draft.set('');
                   this.turns.update((turns) => [...turns, turn]);
                 } else {
                   this.updateTurn(turn);
                 }
 
-                return this.api.ask$(contractId, question).pipe(
-                  tap((answer) => this.updateTurn({ id, question, state: 'answered', answer })),
+                const request: Observable<string | GuidedAnswer> = questionId
+                  ? this.api.askGuided$(contractId, questionId)
+                  : this.api.ask$(contractId, question);
+                return request.pipe(
+                  tap((answer) =>
+                    this.updateTurn({ id, question, questionId, state: 'answered', answer }),
+                  ),
                   catchError((error: unknown) => {
-                    this.updateTurn({ id, question, state: 'failed', error: this.errorFor(error) });
+                    this.updateTurn({
+                      id,
+                      question,
+                      questionId,
+                      state: 'failed',
+                      error: this.errorFor(error),
+                    });
                     return EMPTY;
                   }),
                 );
@@ -115,10 +165,21 @@ export class RentContractChatService {
     if (this.canSend()) this.ask.next({ question: this.question() });
   }
 
+  sendGuided(questionId: GuidedQuestionId): void {
+    if (this.documents() !== 'ready' || this.sending()) return;
+    if (!this.guidedQuestions().some((question) => question.id === questionId)) return;
+    this.ask.next({ question: '', questionId });
+  }
+
+  retryCatalog(): void {
+    this.refreshCatalog.next();
+  }
+
   retry(id: number): void {
     if (this.sending() || this.documents() !== 'ready') return;
     const turn = this.turns().find((item) => item.id === id);
-    if (turn?.state === 'failed') this.ask.next({ question: turn.question, retryId: id });
+    if (turn?.state === 'failed')
+      this.ask.next({ question: turn.question, questionId: turn.questionId, retryId: id });
   }
 
   private updateTurn(turn: ChatTurn): void {
